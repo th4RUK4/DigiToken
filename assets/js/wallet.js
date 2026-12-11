@@ -1,6 +1,7 @@
 const selector = document.querySelector('#tickets');
 const message = document.querySelector('#wallet-message');
 let snapshot = [];
+let estimates = {};
 let selectedId = localStorage.getItem('digitoken_ticket');
 const ownerKey = id => localStorage.getItem('digitoken_owner_' + id);
 
@@ -27,7 +28,7 @@ async function recover() {
 }
 
 function renderWallet() {
-    const mine = snapshot.filter(ticket => ownerKey(ticket.id) || ticket.id === localStorage.getItem('digitoken_ticket'));
+    const mine = snapshot.filter(ticket => ownerKey(ticket.id) || ticket.id === localStorage.getItem('digitoken_ticket') || ticket.id === localStorage.getItem('digitoken_legacy_ticket'));
     notifyTurns(mine);
     selector.replaceChildren(...mine.map(ticket => new Option(ticket.id + ' · ' + ticket.service + ' · ' + ticket.status, ticket.id)));
     const ticket = mine.find(item => item.id === selectedId) || mine.at(-1);
@@ -57,6 +58,11 @@ function renderWallet() {
         'no-show': 'Marked as no-show · Speak to staff'
     };
     status.textContent = states[ticket.status] || ticket.status;
+    const estimate = estimates[ticket.id];
+    if (ticket.status === 'waiting' && estimate) {
+        status.textContent += estimate[1] === 0 ? ' · Estimated wait under a minute' :
+            ' · Estimated wait ' + estimate.join('–') + ' min';
+    }
 }
 
 selector.onchange = () => { selectedId = selector.value; renderWallet(); };
@@ -67,7 +73,7 @@ document.querySelector('#check-in').onclick = async () => {
         message.textContent = 'Checked in.';
     } catch (error) { message.textContent = error.message; }
 };
-recover().then(() => watchQueue(tokens => { snapshot = tokens; renderWallet(); }));
+recover().then(() => watchQueue((tokens, ranges) => { snapshot = tokens; estimates = ranges; renderWallet(); }));
 
 async function changeAppointment(action) {
     const id = selectedId;

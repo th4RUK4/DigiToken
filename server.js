@@ -347,7 +347,51 @@ function countersFor(store) {
 }
 
 function queueSnapshot(store) {
-  return { tokens: store.tokens, counters: countersFor(store) };
+  const counters = countersFor(store);
+  return { tokens: store.tokens, counters, estimates: estimateWaits(store.tokens, counters) };
+}
+
+// Replay the waiting line against the counters that can handle each service.
+function estimateWaits(tokens, counters, now = Date.now()) {
+  const samples = new Map();
+  const finished = tokens.filter(ticket => ticket.startedAt && ticket.completedAt && ticket.status === 'completed')
+    .sort((a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt));
+  for (const ticket of finished) {
+    const minutes = (Date.parse(ticket.completedAt) - Date.parse(ticket.startedAt)) / 60000;
+    if (!(minutes > 0)) continue;
+    const values = samples.get(ticket.service) || [];
+    if (values.length < 20) values.push(minutes);
+    samples.set(ticket.service, values);
+  }
+  function duration(service) {
+    const values = samples.get(service);
+    if (!values || values.length < 3) return null;
+    const sorted = [...values].sort((a, b) => a - b);
+    return [sorted[Math.floor((sorted.length - 1) * 0.25)], sorted[Math.ceil((sorted.length - 1) * 0.75)]];
+  }
+  const lanes = counters.filter(counter => counter.services.length).map(counter => {
+    const active = tokens.find(ticket => ticket.status === 'serving' && (ticket.counter || 1) === counter.id);
+    let free = [0, 0];
+    if (active) {
+      const elapsed = (now - Date.parse(active.startedAt)) / 60000;
+      free = Number.isFinite(elapsed) ? duration(active.service)?.map(t => Math.max(0, t - elapsed)) : null;
+    }
+    return { counter, free };
+  });
+  const estimates = {};
+  for (const ticket of tokens.filter(item => item.status === 'waiting')) {
+    const eligible = lanes.filter(lane => accepts(lane.counter, ticket));
+    if (!eligible.length) continue;
+    const known = eligible.filter(lane => lane.free).sort((a, b) => a.free[1] - b.free[1]);
+    if (!known.length) continue;
+    const lane = known[0];
+    const serviceTime = duration(ticket.service);
+    if (serviceTime && known.length === eligible.length) {
+      estimates[ticket.id] = [Math.floor(lane.free[0]), Math.ceil(lane.free[1])];
+    }
+    lane.free = serviceTime && lane.free.map((time, i) => time + serviceTime[i]);
+  }
+  return estimates;
 }
 
 function startService(store, ticket, counter) {
@@ -632,6 +676,7 @@ if (require.main === module) {
 }
 
 module.exports = {
+  estimateWaits,
   getNextTokenSequence,
   validateTokenInput,
   validateStatusInput,

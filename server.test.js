@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const {
+  estimateWaits,
   getNextTokenSequence,
   validateTokenInput,
   validateStatusInput,
@@ -46,4 +47,14 @@ test('notification validation enforces message and channel rules', () => {
   assert.equal(validateNotificationInput({ message: '' }), 'message is required');
   assert.equal(validateNotificationInput({ message: 'Hello', channel: 'fax' }), 'channel must be browser, email, or sms');
   assert.equal(validateNotificationInput({ message: 'Hello', tokenId: 42 }), 'tokenId must be a string');
+});
+
+test('estimates require history and account for parallel eligible counters', () => {
+  const counters = [{ id: 1, services: ['Medical'] }, { id: 2, services: ['Medical'] }];
+  const waiting = ['A', 'B', 'C'].map(id => ({ id, service: 'Medical', status: 'waiting' }));
+  const history = [4, 5, 6].map(minutes => ({
+    service: 'Medical', status: 'completed', startedAt: new Date(0), completedAt: new Date(minutes * 60000)
+  }));
+  assert.deepEqual(estimateWaits(waiting, counters), {});
+  assert.deepEqual(estimateWaits([...history, ...waiting], counters), { A: [0, 0], B: [0, 0], C: [4, 6] });
 });

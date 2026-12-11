@@ -16,6 +16,8 @@ async function issueTicket(details) {
         throw new Error(response.status === 409 ? 'This slot was just booked. Choose another time.' : 'Couldn’t issue your ticket. Try again.');
     }
     const ticket = await response.json();
+    const previous = localStorage.getItem('digitoken_ticket');
+    if (previous && !localStorage.getItem('digitoken_owner_' + previous)) localStorage.setItem('digitoken_legacy_ticket', previous);
     localStorage.setItem('digitoken_ticket', ticket.id);
     localStorage.setItem('digitoken_owner_' + ticket.id, ownerKey);
     return ticket;

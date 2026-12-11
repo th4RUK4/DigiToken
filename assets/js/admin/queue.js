@@ -14,7 +14,7 @@ export function renderTokens() {
     const countEl = document.getElementById('queue-count');
     if (!listEl) return;
 
-    const activeTokens = state.tokens.filter(token => token.status !== 'completed');
+    const activeTokens = state.tokens.filter(token => !['completed', 'cancelled', 'no-show'].includes(token.status));
     countEl.innerText = activeTokens.filter(token => token.status === 'waiting').length;
     const query = document.querySelector('#ticket-search').value.trim().toLowerCase();
     const results = query ? state.tokens.filter(ticket =>
