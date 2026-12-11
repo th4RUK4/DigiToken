@@ -564,7 +564,7 @@ test('token cancellation endpoint requires the private key and rejects non-waiti
     const res3 = createRes();
     await handleApi(createReq('POST', '/api/tokens/NONEXISTENT/cancel'), res3, '/api/tokens/NONEXISTENT/cancel');
     assert.equal(res3.statusCode, 404);
-    assert.equal(res3.body.error, 'token not found');
+    assert.equal(res3.body.error, 'Ticket not found');
   } finally {
     await db.query('DELETE FROM notifications WHERE token_id = ANY($1::text[])', [testTokenIds]);
     await db.query('DELETE FROM tokens WHERE id = ANY($1::text[])', [testTokenIds]);
