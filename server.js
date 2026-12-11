@@ -447,6 +447,11 @@ async function routeApi(request, response, pathname, body) {
     return sendJson(response, 201, token);
   }
 
+  if (pathname === '/api/tickets/recover' && request.method === 'POST') {
+    if (!ownsTicket(store, body?.id, body?.ownerKey)) return sendJson(response, 403, { error: 'Invalid recovery link' });
+    return sendJson(response, 200, { id: body.id });
+  }
+
   const checkIn = pathname.match(/^\/api\/tokens\/([\w-]+)\/check-in$/);
   if (checkIn && request.method === 'POST') {
     const id = checkIn[1];
