@@ -28,6 +28,7 @@ async function recover() {
 
 function renderWallet() {
     const mine = snapshot.filter(ticket => ownerKey(ticket.id) || ticket.id === localStorage.getItem('digitoken_ticket'));
+    notifyTurns(mine);
     selector.replaceChildren(...mine.map(ticket => new Option(ticket.id + ' · ' + ticket.service + ' · ' + ticket.status, ticket.id)));
     const ticket = mine.find(item => item.id === selectedId) || mine.at(-1);
     selector.disabled = !ticket;
@@ -80,3 +81,44 @@ async function changeAppointment(action) {
 }
 document.querySelector('#cancel').onclick = () => changeAppointment('cancel');
 document.querySelector('#manage').onsubmit = event => { event.preventDefault(); changeAppointment('reschedule'); };
+
+const reminderButton = document.querySelector('#reminders');
+function updateReminderButton() {
+    const enabled = localStorage.getItem('queue_reminders') === 'on';
+    reminderButton.textContent = enabled ? 'Turn reminders off' : 'Enable turn reminders';
+    reminderButton.setAttribute('aria-pressed', String(enabled));
+}
+reminderButton.onclick = async () => {
+    if (localStorage.getItem('queue_reminders') === 'on') {
+        localStorage.removeItem('queue_reminders');
+    } else {
+        if (!('Notification' in window) || await Notification.requestPermission() !== 'granted') {
+            message.textContent = 'Browser notifications are unavailable. Follow your ticket here.';
+            return;
+        }
+        localStorage.setItem('queue_reminders', 'on');
+        renderWallet();
+    }
+    updateReminderButton();
+};
+updateReminderButton();
+
+function notifyTurns(tickets) {
+    if (localStorage.getItem('queue_reminders') !== 'on' || window.Notification?.permission !== 'granted') return;
+    const waiting = snapshot.filter(ticket => ticket.status === 'waiting');
+    for (const ticket of tickets) {
+        const ahead = waiting.indexOf(ticket);
+        const near = ahead >= 0 && ahead <= 2;
+        if (!near && ticket.status !== 'serving') continue;
+        const counter = ticket.counter || 1;
+        const text = near ? ahead + ' ahead of you. Please be ready.' : 'Please go to counter ' + counter + '.';
+        const tag = ticket.id + '-' + (near ? 'near' : 'called-' + counter);
+        if (localStorage.getItem('reminded_' + tag)) continue;
+        try {
+            new Notification(ticket.id, { body: text, tag });
+        } catch {
+            message.textContent = ticket.id + ' · ' + text;
+        }
+        localStorage.setItem('reminded_' + tag, '1');
+    }
+}
