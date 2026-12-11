@@ -126,15 +126,18 @@
                     </div>
 
                     <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
-                        <div class="time-slot disabled">09:00 AM</div>
+                        <div class="time-slot" onclick="selectTime(this)">09:00 AM</div>
                         <div class="time-slot" onclick="selectTime(this)">09:15 AM</div>
                         <div class="time-slot" onclick="selectTime(this)">09:30 AM</div>
-                        <div class="time-slot disabled">09:45 AM</div>
+                        <div class="time-slot" onclick="selectTime(this)">09:45 AM</div>
                         <div class="time-slot" onclick="selectTime(this)">10:00 AM</div>
                         <div class="time-slot" onclick="selectTime(this)">10:15 AM</div>
                         <div class="time-slot" onclick="selectTime(this)">10:30 AM</div>
                         <div class="time-slot" onclick="selectTime(this)">10:45 AM</div>
-                        <div class="time-slot disabled">11:00 AM</div>
+                        <div class="time-slot" onclick="selectTime(this)">11:00 AM</div>
+                        <div class="time-slot" onclick="selectTime(this)">11:15 AM</div>
+                        <div class="time-slot" onclick="selectTime(this)">11:30 AM</div>
+                        <div class="time-slot" onclick="selectTime(this)">11:45 AM</div>
                     </div>
                 </div>
             </div>
@@ -213,11 +216,12 @@
         </div>
 
     </div>
-
+    <script src="assets/js/ticket.js"></script>
     <script src="assets/js/main.js"></script>
     <script>
         let selectedService = 'Banking';
         let selectedTimeSlot = null;
+        let ticketRequestId = newTicketRequestId();
 
         // ── Service config ───────────────────────────────────────────────────────
         // To add, remove, or rename a service, edit this array only.
@@ -297,55 +301,55 @@
             selectedTimeSlot = el.innerText.trim();
         }
 
+        function selectedTime24() {
+            const [time, meridiem] = selectedTimeSlot.split(' ');
+            let [hours, minutes] = time.split(':').map(Number);
+            if (meridiem === 'PM' && hours !== 12) hours += 12;
+            if (meridiem === 'AM' && hours === 12) hours = 0;
+            return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+        }
+
         async function confirmBooking() {
             const service = selectedService || SERVICES[0].name;
             const confirmBtn = document.querySelector('#step-3 .btn-primary');
             if (confirmBtn) confirmBtn.disabled = true;
 
             try {
-                const response = await fetch('/api/tokens', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        type: 'online',
-                        service: service,
-                        channel: 'browser'
-                    })
+                const date = document.querySelector('#booking-date').value;
+                const token = await issueTicket({
+                    type: 'online',
+                    service,
+                    appointment: `${date}T${selectedTime24()}`,
+                    requestId: ticketRequestId
                 });
 
-                if (response.ok) {
-                    const token = await response.json();
-                    localStorage.setItem('myTokenId', token.id);
-                    localStorage.setItem('myToken', JSON.stringify(token));
+                localStorage.setItem('myTokenId', token.id);
+                localStorage.setItem('myToken', JSON.stringify(token));
 
-                    const tokenDisplay = document.getElementById('token-id-display');
-                    if (tokenDisplay) tokenDisplay.innerText = token.id;
+                const tokenDisplay = document.getElementById('token-id-display');
+                if (tokenDisplay) tokenDisplay.innerText = token.id;
 
-                    // Calculate position from live queue
-                    try {
-                        const qRes = await fetch('/api/queue');
-                        if (qRes.ok) {
-                            const qData = await qRes.json();
-                            const waiting = (qData.tokens || []).filter(t => t.status === 'waiting');
-                            const pos = waiting.findIndex(t => t.id === token.id);
-                            const posText = pos !== -1 ? `Queue Position: ${pos + 1}` : 'In Queue';
-                            const posDisplay = document.getElementById('queue-position-display');
-                            if (posDisplay) posDisplay.innerText = posText;
-                        }
-                    } catch (e) {}
-
-                    showStep(4);
-                } else {
-                    const data = await response.json().catch(() => ({}));
-                    alert(data.error || 'Failed to create booking token.');
+                try {
+                    const qRes = await fetch('/api/queue');
+                    if (qRes.ok) {
+                        const qData = await qRes.json();
+                        const waiting = (qData.tokens || []).filter(t => t.status === 'waiting');
+                        const pos = waiting.findIndex(t => t.id === token.id);
+                        const posText = pos !== -1 ? `Queue Position: ${pos + 1}` : 'Appointment booked';
+                        const posDisplay = document.getElementById('queue-position-display');
+                        if (posDisplay) posDisplay.innerText = posText;
+                    }
+                } catch (error) {
+                    console.warn('Queue position is temporarily unavailable:', error);
                 }
+                showStep(4);
+                ticketRequestId = newTicketRequestId();
             } catch (error) {
-                alert('Unable to reach the DigiToken API.');
+                alert(error.message || 'Unable to reach the DigiToken API.');
             } finally {
                 if (confirmBtn) confirmBtn.disabled = false;
             }
         }
     </script>
 </body>
-
 </html>

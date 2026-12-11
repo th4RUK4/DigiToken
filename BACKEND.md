@@ -41,6 +41,10 @@ Admin-protected endpoints require a Bearer JWT obtained from `POST /api/auth/log
 - `PATCH /api/tokens/:id/status`
 - `POST /api/notifications`
 
+The online booking form sends a future local service-center time in `appointment` (YYYY-MM-DDTHH:mm). Run the server in the center’s time zone. Each service accepts one reservation per 15-minute slot between 09:00 and 11:45. Appointments join the queue after both check-in and the booked time. Staff can check in a customer from a ticket search result. Customers can scan the QR shown in staff Settings with the DigiToken scanner. Optional `requestId` values let browsers retry a ticket request after a lost response. New browser-issued tickets have a random owner key on the customer’s device. The server stores its digest separately from public ticket records. Customers can save the private wallet link to recover, cancel, or reschedule an appointment before check-in. Older tickets without keys still support staff check-in.
+
+Staff select a working counter (1–99) and save its service list in Settings. Counter 1 initially accepts every service. An empty list closes a counter. Calling next completes the current ticket on that counter and selects its earliest eligible waiting ticket. Wait ranges use up to 20 recent completed durations per service, with at least three needed. Customer reminders require permission and an open wallet tab.
+
 Public endpoints include health, readiness, queue reads, token creation, and SSE subscription.
 
 ## Testing and CI

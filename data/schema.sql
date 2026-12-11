@@ -7,10 +7,16 @@ CREATE TABLE IF NOT EXISTS tokens (
     type        TEXT        NOT NULL CHECK (type IN ('walkin', 'online')),
     service     TEXT        NOT NULL,
     status      TEXT        NOT NULL DEFAULT 'waiting'
-                            CHECK (status IN ('waiting', 'serving', 'completed', 'no-show', 'cancelled')),
+                            CHECK (status IN ('waiting', 'serving', 'completed', 'no-show', 'cancelled', 'scheduled')),
     counter     TEXT,
     time        TEXT,
-    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    metadata    JSONB       NOT NULL DEFAULT '{}'::jsonb
+);
+
+CREATE TABLE IF NOT EXISTS app_state (
+    key         TEXT        PRIMARY KEY,
+    value       JSONB       NOT NULL DEFAULT '{}'::jsonb
 );
 
 CREATE TABLE IF NOT EXISTS notifications (

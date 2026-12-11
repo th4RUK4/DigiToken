@@ -127,6 +127,8 @@
                     </div>
                 </div>
                 <div class="header-actions">
+                    <input type="number" id="work-counter" class="input-field" min="1" max="99" value="1"
+                        aria-label="Working counter" style="width: 80px; min-height: 40px;">
                     <button id="theme-toggle" class="theme-toggle" role="switch" aria-checked="false"
                         aria-label="Toggle Theme" title="Toggle theme"></button>
                     <button class="icon-btn-m3 mobile-only-btn" onclick="switchAdminTab('settings')"
@@ -375,6 +377,20 @@
                             <button type="submit" class="btn btn-primary" style="margin-top: 4px;">Save counter settings</button>
                         </form>
                     </div>
+
+                    <form id="counter-settings" class="card space-y-4">
+                        <h3 style="font-size: 1rem; margin: 0;">Counter service coverage</h3>
+                        <label for="counter-services">Services handled at the selected counter</label>
+                        <input id="counter-services" class="input-field" placeholder="Banking, Medical">
+                        <p>Separate service names with commas. Use * for all services or leave empty to close this counter.</p>
+                        <button type="submit" class="btn btn-outline">Save counter services</button>
+                    </form>
+                    <details class="card">
+                        <summary>Appointment check-in QR</summary>
+                        <img src="assets/img/check-in.svg" width="180" height="180" style="background:white"
+                            alt="Appointment check-in QR">
+                        <p>Customers scan this at the counter, then select their appointment.</p>
+                    </details>
 
                     <div class="card space-y-4">
                         <h3 style="font-size: 1rem; margin: 0;">Notifications</h3>

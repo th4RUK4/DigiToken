@@ -130,6 +130,7 @@
                 <button id="stop-scanner" class="btn btn-outline" type="button" hidden>Stop Camera</button>
             </div>
             <button id="simulate-scan" class="btn btn-tonal" type="button" style="width: auto; margin: 12px auto 0;" hidden>Use Demo QR</button>
+            <button id="retry-ticket" class="btn btn-ghost" type="button" hidden>Try again</button>
             <a class="btn btn-ghost" href="dashboard.html" style="width: auto; margin: 8px auto 0;" data-back>Cancel</a>
         </div>
 
@@ -209,6 +210,7 @@
 
     </div>
 
+    <script src="assets/js/ticket.js"></script>
     <script src="assets/js/main.js"></script>
     <script>
         const scannerFrame = document.getElementById('scanner-frame');
@@ -221,9 +223,12 @@
         const allowCameraBtn = document.getElementById('allow-camera-btn');
         const useDemoFromModalBtn = document.getElementById('use-demo-from-modal');
         const dismissCameraModalBtn = document.getElementById('dismiss-camera-modal');
+        const retryButton = document.getElementById('retry-ticket');
         let scannerStream;
         let scanAnimationFrame;
         let scannerBusy = false;
+        let lastScan;
+        let ticketRequest = newTicketRequestId();
         const qrDetector = 'BarcodeDetector' in window
             ? new BarcodeDetector({ formats: ['qr_code'] })
             : null;
@@ -244,11 +249,12 @@
             cameraPermModal?.classList.add('hidden');
             simulateScanButton.hidden = false;
         });
+        retryButton.onclick = () => handleScan(lastScan);
 
         async function initCameraPrompt() {
             if (!navigator.mediaDevices?.getUserMedia) {
-                scannerStatus.innerText = 'Camera access is unavailable. Use the demo QR instead.';
-                simulateScanButton.hidden = false;
+                scannerStatus.innerText = 'Camera access is unavailable.';
+                scannerStatus.innerText += ' Ask staff for help at the counter.';
                 return;
             }
 
@@ -337,61 +343,47 @@
         }
 
         async function handleScan(rawValue) {
+            if (rawValue === 'digitoken://check-in') {
+                stopScanner();
+                location.href = 'dashboard.html?checkin=1';
+                return;
+            }
             stopScanner();
             document.getElementById('step-scan').classList.add('hidden');
             document.getElementById('step-processing').classList.remove('hidden');
             const service = getServiceFromQr(rawValue);
 
-            let success = false;
-
+            lastScan = rawValue;
             try {
-                const response = await fetch('/api/tokens', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ type: 'walkin', service, channel: 'browser' })
-                });
-                if (response.ok) {
-                    const token = await response.json();
-                    localStorage.setItem('myTokenId', token.id);
-                    localStorage.setItem('myToken', JSON.stringify(token));
-                    const tokenDisplay = document.getElementById('walkin-token-display');
-                    if (tokenDisplay) tokenDisplay.innerText = token.id;
+                const ticket = await issueTicket({ type: 'walkin', service, requestId: ticketRequest });
+                localStorage.setItem('myTokenId', ticket.id);
+                localStorage.setItem('myToken', JSON.stringify(ticket));
+                document.getElementById('walkin-token-display').textContent = ticket.id;
+                retryButton.hidden = true;
 
-                    // Calculate real position from queue
-                    try {
-                        const qRes = await fetch('/api/queue');
-                        if (qRes.ok) {
-                            const qData = await qRes.json();
-                            const waiting = (qData.tokens || []).filter(t => t.status === 'waiting');
-                            const pos = waiting.findIndex(t => t.id === token.id);
-                            const posNum = pos !== -1 ? pos + 1 : 1;
-                            const posSuffix = (posNum === 1) ? '1st' : (posNum === 2 ? '2nd' : (posNum === 3 ? '3rd' : `${posNum}th`));
-                            const posEl = document.getElementById('walkin-pos-num');
-                            if (posEl) posEl.innerText = posSuffix;
-                        }
-                    } catch (e) {}
-
-                    success = true;
+                try {
+                    const qRes = await fetch('/api/queue');
+                    if (qRes.ok) {
+                        const qData = await qRes.json();
+                        const waiting = (qData.tokens || []).filter(item => item.status === 'waiting');
+                        const pos = waiting.findIndex(item => item.id === ticket.id);
+                        const posNum = pos !== -1 ? pos + 1 : 1;
+                        const posSuffix = posNum === 1 ? '1st' : posNum === 2 ? '2nd' : posNum === 3 ? '3rd' : `${posNum}th`;
+                        document.getElementById('walkin-pos-num').textContent = posSuffix;
+                    }
+                } catch (error) {
+                    console.warn('Queue position is temporarily unavailable:', error);
                 }
+                document.getElementById('step-token').classList.remove('hidden');
+                document.getElementById('step-token').querySelector('a.btn-primary')?.focus();
+                ticketRequest = newTicketRequestId();
             } catch (error) {
-                console.warn('Token API unreachable:', error);
-            }
-
-            setTimeout(() => {
+                scannerStatus.textContent = error.message || 'Could not issue your ticket. Try again or ask staff at the counter.';
+                retryButton.hidden = false;
+                document.getElementById('step-scan').classList.remove('hidden');
+            } finally {
                 document.getElementById('step-processing').classList.add('hidden');
-                if (success) {
-                    const modal = document.getElementById('step-token');
-                    modal.classList.remove('hidden');
-                    // Move focus into the dialog for accessibility
-                    const focusTarget = modal.querySelector('a.btn-primary');
-                    if (focusTarget) focusTarget.focus();
-                } else {
-                    // Show a real error state instead of a false success
-                    document.getElementById('step-scan').classList.remove('hidden');
-                    scannerStatus.innerText = 'Could not generate a token. Please try again.';
-                    alert('Unable to reach the DigiToken API. Please try again or visit the counter.');
-                }
-            }, 600);
+            }
         }
 
         function getServiceFromQr(rawValue) {

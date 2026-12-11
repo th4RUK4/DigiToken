@@ -16,10 +16,28 @@ jobs:
   test:
     name: Node.js ${{ matrix.node-version }} - Syntax & Tests
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://digitoken:digitoken_secret@localhost:5432/digitoken
+      JWT_SECRET: test-jwt-secret-for-ci
 
     strategy:
       matrix:
         node-version: [18, 20, 22]
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: digitoken
+          POSTGRES_USER: digitoken
+          POSTGRES_PASSWORD: digitoken_secret
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U digitoken -d digitoken"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
 
     steps:
       - name: Checkout
@@ -36,6 +54,9 @@ jobs:
 
       - name: Syntax check
         run: node --check server.js
+
+      - name: Initialize PostgreSQL schema
+        run: docker exec -i "${{ job.services.postgres.id }}" psql -U digitoken -d digitoken < data/schema.sql
 
       - name: Run tests
         run: npm test

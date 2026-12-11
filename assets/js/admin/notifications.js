@@ -5,7 +5,7 @@ export function initLiveNotifications({ onQueueUpdated, enabled }) {
 
     const events = new EventSource('/api/events');
     events.addEventListener('queue-updated', event => {
-        onQueueUpdated(JSON.parse(event.data).tokens);
+        onQueueUpdated(JSON.parse(event.data));
     });
     events.addEventListener('notification', event => {
         const notification = JSON.parse(event.data);

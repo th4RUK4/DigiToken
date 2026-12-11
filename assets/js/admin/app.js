@@ -53,14 +53,42 @@ document.addEventListener('DOMContentLoaded', async () => {
     initAdminRoute();
     initSheets();
 
+    document.querySelector('#ticket-search')?.addEventListener('input', renderTokens);
+    const workCounter = document.querySelector('#work-counter');
+    const services = document.querySelector('#counter-services');
+    function refreshServices() {
+        if (!workCounter || !services) return;
+        services.value = state.counters.find(counter => counter.id === workCounter.valueAsNumber)?.services.join(', ') || '';
+    }
+    workCounter?.addEventListener('change', () => { refreshServices(); renderTokens(); });
+    document.querySelector('#counter-settings')?.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (!workCounter || !services || !workCounter.reportValidity()) return;
+        try {
+            const response = await fetch('/api/counters/' + workCounter.value + '/services', {
+                method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + sessionStorage.getItem('digitoken_admin_token') },
+                body: JSON.stringify({ services: services.value.split(',').map(value => value.trim()).filter(Boolean) })
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error);
+            state.counters = data.counters;
+            refreshServices();
+            renderTokens();
+            alert('Counter services saved.');
+        } catch (error) { alert(error.message); }
+    });
     await loadQueue();
+    refreshServices();
     updateNextWalkInLabel();
     renderTokens();
 
     initLiveNotifications({
-        enabled: state.backendAvailable,
-        onQueueUpdated(tokens) {
+        enabled: location.protocol !== 'file:',
+        onQueueUpdated({ tokens, counters, estimates }) {
+            state.backendAvailable = true;
             state.tokens = tokens;
+            state.counters = counters || state.counters;
+            state.estimates = estimates || {};
             updateNextWalkInLabel();
             renderTokens();
         }
@@ -197,7 +225,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         const button = event.target.closest('[data-action]');
         if (!button) return;
         const { action, tokenId } = button.dataset;
-        if (action === 'serve') {
+        if (action === 'check-in') {
+            fetch(`/api/tokens/${encodeURIComponent(tokenId)}/check-in`, {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${sessionStorage.getItem('digitoken_admin_token')}` }
+            }).then(response => {
+                if (!response.ok) throw new Error('Check-in failed. Verify staff sign-in and ticket status.');
+                return loadQueue();
+            }).then(renderTokens).catch(error => alert(error.message));
+        } else if (action === 'serve') {
             updateStatus(tokenId, 'serving');
         } else if (action === 'complete') {
             updateStatus(tokenId, 'completed');

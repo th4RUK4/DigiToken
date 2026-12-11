@@ -1,11 +1,8 @@
 # ==============================================================================
 # DigiToken Docker Compose Configuration
 # ==============================================================================
-# Run standalone DigiToken (default):
+# Run DigiToken with PostgreSQL:
 #   docker compose up -d
-#
-# Run with optional PostgreSQL database (persistence roadmap):
-#   docker compose --profile postgres up -d
 #
 # View logs:
 #   docker compose logs -f
@@ -26,10 +23,13 @@ services:
       - JWT_SECRET=${JWT_SECRET:-change-this-to-a-strong-secret-key-at-least-32-chars}
       - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-adminpassword123}
-      - STORE_PATH=/app/data/store.json
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-digitoken}:${POSTGRES_PASSWORD:-digitoken_secret}@postgres:5432/${POSTGRES_DB:-digitoken}
     volumes:
-      # Persist queue state and notifications across container restarts
+      # Persist customer-location fallback data across container restarts
       - ./data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/api/health"]
       interval: 30s
@@ -37,23 +37,25 @@ services:
       retries: 3
       start_period: 5s
 
-  # Optional PostgreSQL service for production migration roadmap (see docs/postgresql-schema.sql)
-  # Activated only when using `--profile postgres`
   postgres:
     image: postgres:16-alpine
     container_name: digitoken-postgres
-    profiles:
-      - postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: digitoken
+      POSTGRES_DB: ${POSTGRES_DB:-digitoken}
       POSTGRES_USER: ${POSTGRES_USER:-digitoken}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-digitoken_secret}
     ports:
       - "5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
-      - ./docs/postgresql-schema.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./data/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-digitoken} -d ${POSTGRES_DB:-digitoken}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
 
 volumes:
   postgres-data:

@@ -114,6 +114,13 @@
                 opacity: 1;
             }
         }
+        .huge-token { font-size: clamp(3rem, 12vw, 13rem); white-space: nowrap; }
+        @media (max-width: 640px) {
+            body { overflow: auto; height: auto; }
+            .split-screen { flex-direction: column; min-height: 100vh; }
+            .main-panel, .side-panel { padding: 1.5rem; }
+            .next-item { font-size: 1.5rem; }
+        }
     </style>
 </head>
 
@@ -209,23 +216,30 @@
             }[c]));
         }
 
-        function renderDisplay(tokens) {
+        function renderDisplay(tokens, estimates = {}) {
             if (!Array.isArray(tokens)) return;
 
-            const serving = tokens.find(t => t.status === 'serving');
+            const serving = tokens.filter(t => t.status === 'serving');
             const tokenEl = document.getElementById('now-serving-token');
             const counterEl = document.getElementById('now-serving-counter');
+            document.querySelectorAll('.service-call').forEach(row => row.remove());
 
-            if (serving) {
-                if (lastServingId && lastServingId !== serving.id) {
+            if (serving.length) {
+                if (lastServingId && lastServingId !== serving[0].id) {
                     playChime();
                     tokenEl.style.animation = 'none';
                     tokenEl.offsetHeight; // trigger reflow
                     tokenEl.style.animation = 'pulse 1s 3';
                 }
-                lastServingId = serving.id;
-                tokenEl.innerText = serving.id;
-                counterEl.innerText = serving.counter || 'Counter 01';
+                lastServingId = serving[0].id;
+                tokenEl.innerText = serving[0].id;
+                counterEl.innerText = `Counter ${serving[0].counter || 1}`;
+                for (const ticket of serving.slice(1)) {
+                    const row = document.createElement('div');
+                    row.className = 'service-call next-item';
+                    row.textContent = `${ticket.id} → Counter ${ticket.counter || 1}`;
+                    document.querySelector('.main-panel').append(row);
+                }
             } else {
                 lastServingId = null;
                 tokenEl.innerText = '--';
@@ -244,7 +258,8 @@
             }
 
             upcomingList.innerHTML = waiting.slice(0, 4).map((t, idx) => {
-                const waitEstimate = `~${(idx + 1) * AVG_SERVICE_MINUTES} mins`;
+                const range = estimates[t.id];
+                const waitEstimate = range ? `~${range[0]}-${range[1]} mins` : `~${(idx + 1) * AVG_SERVICE_MINUTES} mins`;
                 return `
                     <div class="next-item">
                         <span>${escapeHtml(t.id)}</span>
@@ -261,7 +276,7 @@
                 const res = await fetch('/api/queue');
                 if (res.ok) {
                     const data = await res.json();
-                    renderDisplay(data.tokens);
+                    renderDisplay(data.tokens, data.estimates);
                 }
             } catch (err) {
                 console.warn('Queue API temporarily unavailable, retrying...');
@@ -277,7 +292,7 @@
             events.addEventListener('queue-updated', (event) => {
                 try {
                     const data = JSON.parse(event.data);
-                    renderDisplay(data.tokens);
+                    renderDisplay(data.tokens, data.estimates);
                 } catch (e) {}
             });
 

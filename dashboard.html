@@ -87,9 +87,31 @@
                 </div>
             </div>
         </div>
+        <h2>Your ticket wallet</h2>
+        <section class="card space-y-4" aria-live="polite">
+            <label for="tickets">Tickets on this device</label>
+            <select id="tickets" class="input-field"></select>
+            <h3 id="ticket-id"></h3>
+            <p id="ticket-status">Checking queue…</p>
+            <button class="btn btn-outline" id="check-in" hidden>Check in at the counter</button>
+            <label id="recovery" hidden>Private recovery link · save this to manage your ticket on another device
+                <input id="recovery-link" class="input-field" readonly>
+            </label>
+            <form id="manage" class="space-y-4" hidden>
+                <label for="new-time">New appointment · 09:00–11:45, every 15 minutes</label>
+                <input type="datetime-local" id="new-time" step="900" class="input-field" required>
+                <button class="btn btn-outline">Change time</button>
+                <button type="button" class="btn btn-ghost" id="cancel">Cancel booking</button>
+            </form>
+            <button type="button" id="reminders" class="btn btn-outline"></button>
+            <p>Keep this wallet open for reminders.</p>
+            <p id="wallet-message" role="status"></p>
+            <p id="connection" role="status"></p>
+        </section>
+        <a href="service.html" class="btn btn-primary">Book a visit</a>
+        <a href="walkin.html" class="btn btn-outline">Scan a counter QR</a>
 
     </div>
-
     <nav class="dashboard-bottom-nav" aria-label="Dashboard navigation">
         <a class="dashboard-nav-item active" href="dashboard.html" aria-current="page">
             <span class="dashboard-nav-icon" aria-hidden="true">
@@ -227,7 +249,12 @@
         async function cancelMyToken(id) {
             if (!confirm(`Are you sure you want to cancel token ${id}?`)) return;
             try {
-                const res = await fetch(`/api/tokens/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
+                const ownerKey = localStorage.getItem('digitoken_owner_' + id);
+                const res = await fetch(`/api/tokens/${encodeURIComponent(id)}/cancel`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ownerKey })
+                });
                 if (res.ok) {
                     localStorage.removeItem('myTokenId');
                     alert(`Token ${id} has been cancelled.`);
@@ -298,6 +325,7 @@
             initLiveQueue();
         });
     </script>
+    <script src="assets/js/live-queue.js"></script>
+    <script src="assets/js/wallet.js"></script>
 </body>
-
 </html>

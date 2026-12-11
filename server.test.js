@@ -2,12 +2,14 @@ process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-jwt-secret-for-audit';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const db = require('./db');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const os = require('node:os');
 const { Readable } = require('node:stream');
 
 const {
+  estimateWaits,
   getNextTokenSequence,
   validateTokenInput,
   validateStatusInput,
@@ -285,33 +287,33 @@ test('rowToLocation defaults nullable fields to null when missing', () => {
   });
 });
 
-test('writeStore serializes concurrent writes via promise chain and uses UUID temp files', async () => {
-  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'digitoken-test-'));
-  const testFile = path.join(tempDir, 'store.json');
+test('writeStore persists token metadata and queue state in PostgreSQL', async () => {
+  const beforeStore = await readStore();
+  const tokenId = `W-${Date.now()}`;
+  const ownerKey = 'a'.repeat(32);
+  const ownerHash = crypto.createHash('sha256').update(ownerKey).digest('hex');
+  const token = {
+    id: tokenId,
+    type: 'walkin',
+    service: 'Persistence Test',
+    status: 'waiting',
+    metadata: { appointmentAt: '2025-07-01T10:00:00.000Z' }
+  };
 
   try {
-    const initialStore = { tokens: [], notifications: [] };
-    await writeStore(initialStore, testFile);
+    await writeStore({
+      ...beforeStore,
+      tokens: [...beforeStore.tokens, token],
+      ownerHashes: { ...beforeStore.ownerHashes, [tokenId]: ownerHash }
+    });
 
-    // Fire 25 concurrent writes simultaneously
-    const writes = Array.from({ length: 25 }, (_, i) =>
-      writeStore({ tokens: [{ id: `W-${String(i).padStart(3, '0')}` }], notifications: [] }, testFile)
-    );
-
-    // All should resolve without EPERM/EBUSY or file contention
-    await assert.doesNotReject(Promise.all(writes));
-
-    // Verify the file contains valid JSON readable by readStore
-    const finalStore = await readStore(testFile);
-    assert.ok(Array.isArray(finalStore.tokens));
-    assert.equal(finalStore.tokens.length, 1);
-
-    // Ensure no leftover temp files remain
-    const files = await fs.readdir(tempDir);
-    const tmpFiles = files.filter(f => f.endsWith('.tmp'));
-    assert.equal(tmpFiles.length, 0, 'All temporary files should be removed after rename');
+    const persistedStore = await readStore();
+    assert.deepEqual(persistedStore.tokens.find(item => item.id === tokenId).metadata, token.metadata);
+    assert.equal(persistedStore.ownerHashes[tokenId], ownerHash);
   } finally {
-    await fs.rm(tempDir, { recursive: true, force: true });
+    await db.query('DELETE FROM notifications WHERE token_id = $1', [tokenId]);
+    await db.query('DELETE FROM tokens WHERE id = $1', [tokenId]);
+    await writeStore(beforeStore);
   }
 });
 
@@ -320,6 +322,7 @@ test('single-transaction token creation updates store and notifications in a sin
   const beforeStore = await readStore();
   const initialTokensCount = beforeStore.tokens.length;
   const initialNotifsCount = beforeStore.notifications.length;
+  let createdTokenId;
 
   // Set up mock client to monitor SSE broadcasts
   const broadcastMessages = [];
@@ -363,10 +366,11 @@ test('single-transaction token creation updates store and notifications in a sin
 
     assert.equal(statusCode, 201);
     const createdToken = JSON.parse(responseData);
+    createdTokenId = createdToken.id;
     assert.ok(createdToken.id);
     assert.equal(createdToken.service, 'Unit Test Service');
 
-    // Read store directly from disk to confirm both token and notification are persisted
+    // Read the database-backed store to confirm both token and notification are persisted
     const afterStore = await readStore();
     assert.equal(afterStore.tokens.length, initialTokensCount + 1);
     assert.equal(afterStore.notifications.length, Math.min(100, initialNotifsCount + 1));
@@ -384,7 +388,10 @@ test('single-transaction token creation updates store and notifications in a sin
     assert.ok(notificationEvent, 'SSE should broadcast notification');
   } finally {
     clients.delete(mockClient);
-    // Restore initial store state
+    if (createdTokenId) {
+      await db.query('DELETE FROM notifications WHERE token_id = $1', [createdTokenId]);
+      await db.query('DELETE FROM tokens WHERE id = $1', [createdTokenId]);
+    }
     await writeStore(beforeStore);
   }
 });
@@ -493,21 +500,26 @@ test('sendKeepAlive sends : ping comments and prunes disconnected clients', () =
   clients.clear();
 });
 
-test('token cancellation endpoint cancels waiting tokens and rejects non-waiting tokens', async () => {
+test('token cancellation endpoint requires the private key and rejects non-waiting tokens', async () => {
   const beforeStore = await readStore();
-
-  const testTokenId = 'W-999';
+  const testTokenId = `W-${Date.now()}`;
+  const servingTokenId = `W-${Date.now() + 1}`;
+  const ownerKey = 'b'.repeat(32);
+  const ownerHash = crypto.createHash('sha256').update(ownerKey).digest('hex');
+  const testTokenIds = [testTokenId, servingTokenId];
   const testStore = {
+    ...beforeStore,
     tokens: [
+      ...beforeStore.tokens,
       { id: testTokenId, type: 'walkin', service: 'Cancellation Test', status: 'waiting', time: '10:00' },
-      { id: 'W-998', type: 'walkin', service: 'Already Serving', status: 'serving', time: '09:50' }
+      { id: servingTokenId, type: 'walkin', service: 'Already Serving', status: 'serving', time: '09:50' }
     ],
-    notifications: []
+    ownerHashes: { ...beforeStore.ownerHashes, [testTokenId]: ownerHash, [servingTokenId]: ownerHash }
   };
   await writeStore(testStore);
 
-  const createReq = (method, url) => {
-    const req = Readable.from(Buffer.from(''));
+  const createReq = (method, url, body) => {
+    const req = Readable.from(Buffer.from(JSON.stringify(body || {})));
     req.method = method;
     req.socket = { remoteAddress: '127.0.0.1' };
     req.headers = { host: 'localhost:3000' };
@@ -527,9 +539,13 @@ test('token cancellation endpoint cancels waiting tokens and rejects non-waiting
   };
 
   try {
+    const unauthorizedRes = createRes();
+    await handleApi(createReq('POST', `/api/tokens/${testTokenId}/cancel`), unauthorizedRes, `/api/tokens/${testTokenId}/cancel`);
+    assert.equal(unauthorizedRes.statusCode, 403);
+
     // 1. Cancel waiting token
     const res1 = createRes();
-    await handleApi(createReq('POST', `/api/tokens/${testTokenId}/cancel`), res1, `/api/tokens/${testTokenId}/cancel`);
+    await handleApi(createReq('POST', `/api/tokens/${testTokenId}/cancel`, { ownerKey }), res1, `/api/tokens/${testTokenId}/cancel`);
     assert.equal(res1.statusCode, 200);
     assert.equal(res1.body.ok, true);
     assert.equal(res1.body.token.status, 'cancelled');
@@ -540,7 +556,7 @@ test('token cancellation endpoint cancels waiting tokens and rejects non-waiting
 
     // 2. Attempt to cancel a token that is not waiting (serving)
     const res2 = createRes();
-    await handleApi(createReq('POST', '/api/tokens/W-998/cancel'), res2, '/api/tokens/W-998/cancel');
+    await handleApi(createReq('POST', `/api/tokens/${servingTokenId}/cancel`, { ownerKey }), res2, `/api/tokens/${servingTokenId}/cancel`);
     assert.equal(res2.statusCode, 400);
     assert.equal(res2.body.error, 'only waiting tokens can be cancelled');
 
@@ -550,6 +566,8 @@ test('token cancellation endpoint cancels waiting tokens and rejects non-waiting
     assert.equal(res3.statusCode, 404);
     assert.equal(res3.body.error, 'token not found');
   } finally {
+    await db.query('DELETE FROM notifications WHERE token_id = ANY($1::text[])', [testTokenIds]);
+    await db.query('DELETE FROM tokens WHERE id = ANY($1::text[])', [testTokenIds]);
     await writeStore(beforeStore);
   }
 });
@@ -636,10 +654,18 @@ test('writeLocationStore round-trips records and preserves other keys', async ()
 
 const { initDb } = require('./server');
 
-test('initDb resolves even when the database is unreachable', async () => {
-  // In this environment PostgreSQL is unavailable (auth fails), so initDb
-  // must swallow the error and still resolve — the server starts anyway.
-  // On a working database the DDL is idempotent and also resolves.
+test('initDb completes schema setup without blocking startup', async () => {
+  // Schema setup must not prevent the server from starting when the database is unreachable.
   const result = await initDb();
   assert.equal(result, undefined);
+});
+
+test('estimates require history and account for parallel eligible counters', () => {
+  const counters = [{ id: 1, services: ['Medical'] }, { id: 2, services: ['Medical'] }];
+  const waiting = ['A', 'B', 'C'].map(id => ({ id, service: 'Medical', status: 'waiting' }));
+  const history = [4, 5, 6].map(minutes => ({
+    service: 'Medical', status: 'completed', startedAt: new Date(0), completedAt: new Date(minutes * 60000)
+  }));
+  assert.deepEqual(estimateWaits(waiting, counters), {});
+  assert.deepEqual(estimateWaits([...history, ...waiting], counters), { A: [0, 0], B: [0, 0], C: [4, 6] });
 });
