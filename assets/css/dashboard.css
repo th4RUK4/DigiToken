@@ -1,67 +1,62 @@
-/* Dashboard navigation and mobile-safe page spacing. */
+/* Material Design 3 Navigation Bar (80px height, Surface Container, 64x32px Active Pill Indicator) */
 
 .dashboard-page {
-    padding-bottom: 94px;
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
 }
 
 .dashboard-bottom-nav {
     position: fixed;
-    z-index: 1000;
-    left: 50%;
-    right: auto;
-    bottom: 14px;
-    display: flex;
-    align-items: stretch;
-    justify-content: space-around;
-    gap: 4px;
-    width: min(92%, 560px);
-    padding: 8px max(8px, env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));
-    transform: translateX(-50%);
-    background: var(--surface-color);
-    border: 1px solid var(--border-color);
-    border-radius: 18px;
-    box-shadow: var(--shadow-md);
+    z-index: 40;
+    inset-inline: 0;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    min-height: 80px;
+    background: var(--md-sys-color-surface-container);
+    border-top: 1px solid var(--md-sys-color-outline-variant);
+    padding: 8px 4px calc(10px + env(safe-area-inset-bottom, 0px));
 }
 
 .dashboard-nav-item {
     display: flex;
-    flex: 1;
-    min-width: 0;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    padding: 6px 4px;
-    border-radius: 10px;
-    color: var(--text-muted);
-    font-size: 0.68rem;
-    font-weight: 600;
+    gap: 4px;
+    color: var(--md-sys-color-on-surface-variant);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
     text-align: center;
-    transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-.dashboard-nav-item:hover,
-.dashboard-nav-item:focus-visible {
-    color: var(--primary-color);
-    background: var(--bg-color);
-}
-
-.dashboard-nav-item.active {
-    color: var(--primary-color);
-    background: var(--accent-color);
+    transition: color 0.15s ease;
 }
 
 .dashboard-nav-icon {
     display: grid;
-    width: 24px;
-    height: 24px;
+    width: 64px;
+    height: 32px;
     place-items: center;
-    font-size: 1.25rem;
-    line-height: 1;
+    border-radius: 9999px;
+    transition: background-color 0.2s cubic-bezier(0.2, 0, 0, 1), color 0.2s ease;
+}
+
+.dashboard-nav-item:hover .dashboard-nav-icon {
+    background: var(--md-sys-color-surface-container-highest);
+}
+
+.dashboard-nav-item.active {
+    color: var(--md-sys-color-on-surface);
+    font-weight: 700;
+}
+
+.dashboard-nav-item.active .dashboard-nav-icon {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .dashboard-nav-item {
+    .dashboard-nav-item,
+    .dashboard-nav-icon {
         transition: none;
     }
 }

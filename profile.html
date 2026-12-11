@@ -5,88 +5,148 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DigiToken - Profile</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/dashboard.css">
+    <link rel="icon" href="assets/img/favicon.png" type="image/png">
+    <link rel="icon" href="assets/img/favicon.ico" sizes="any">
 </head>
 
-<body>
+<body class="dashboard-page">
     <nav class="navbar">
-        <div class="nav-brand">
-            <a href="dashboard.html" data-back style="color: inherit; display: flex; align-items: center; gap: 8px;">
-                <span style="font-size: 1.2rem;">←</span>
-                <span>Back</span>
-            </a>
-        </div>
-        <div>
-            <span style="font-weight: 600; font-size: 1.1rem; color: var(--text-main);">My Profile</span>
-        </div>
-        <div style="display: flex; align-items: center; gap: 15px;">
-            <button id="theme-toggle" class="theme-toggle">🌙</button>
-        </div>
+        <a href="dashboard.html" data-back class="nav-brand" style="font-size: 1.125rem;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 12H5"></path>
+                <path d="M12 19l-7-7 7-7"></path>
+            </svg>
+            <span>My Profile</span>
+        </a>
+        <button id="theme-toggle" class="theme-toggle" role="switch" aria-checked="false" aria-label="Toggle Theme"></button>
     </nav>
 
-    <div class="container" style="padding-top: 80px;">
+    <div class="container" style="padding-top: 84px;">
 
-        <div class="card" style="text-align: center; margin-bottom: 20px;">
+        <div class="card" style="text-align: center; margin-bottom: 16px; border-radius: 20px; padding: 24px;">
             <div class="profile-initials"
-                style="width: 80px; height: 80px; background: var(--primary-color); border-radius: 50%; color: white; display: flex; align-items: center; justify-content: center; font-size: 2rem; margin: 0 auto 15px; font-weight: 600;">
-                JP
+                style="width: 72px; height: 72px; background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 1.75rem; margin: 0 auto 12px; font-weight: 700;">
+                ?
             </div>
-            <h2>Janith Perera</h2>
-            <p style="color: var(--text-muted);">janith@example.com</p>
+            <h2 style="margin-bottom: 4px;">Your Name</h2>
+            <p style="color: var(--md-sys-color-on-surface-variant); margin-bottom: 0; font-size: 0.9rem;">your@email.com</p>
         </div>
 
-        <div class="card">
-            <h3 style="margin-bottom: 20px;">Edit Details</h3>
+        <div class="card" style="border-radius: 20px; padding: 20px;">
+            <h3 style="margin-bottom: 16px;">Edit Details</h3>
             <form onsubmit="handleSave(event)" class="space-y-4">
                 <div>
-                    <label style="display: block; margin-bottom: 5px; font-weight: 500; color: var(--text-muted);">First
-                        Name</label>
-                    <input type="text" class="input-field" value="Janith" required>
+                    <label style="display: block; margin-bottom: 6px; font-size: 0.875rem; font-weight: 500; color: var(--md-sys-color-on-surface-variant);">First Name</label>
+                    <input type="text" class="input-field" placeholder="First Name" required>
                 </div>
                 <div>
-                    <label style="display: block; margin-bottom: 5px; font-weight: 500; color: var(--text-muted);">Last
-                        Name</label>
-                    <input type="text" class="input-field" value="Perera" required>
+                    <label style="display: block; margin-bottom: 6px; font-size: 0.875rem; font-weight: 500; color: var(--md-sys-color-on-surface-variant);">Last Name</label>
+                    <input type="text" class="input-field" placeholder="Last Name" required>
                 </div>
                 <div>
-                    <label style="display: block; margin-bottom: 5px; font-weight: 500; color: var(--text-muted);">Phone
-                        Number</label>
-                    <input type="tel" class="input-field" value="+94 77 123 4567" required>
+                    <label style="display: block; margin-bottom: 6px; font-size: 0.875rem; font-weight: 500; color: var(--md-sys-color-on-surface-variant);">Phone Number</label>
+                    <input type="tel" class="input-field" placeholder="+94 77 000 0000" required>
                 </div>
 
-                <button type="submit" class="btn btn-primary" style="margin-top: 20px;">Save Changes</button>
+                <button type="submit" class="btn btn-primary" style="margin-top: 12px;">Save Changes</button>
             </form>
         </div>
 
-        <div class="space-y-4" style="margin-top: 20px;">
+        <div class="space-y-4" style="margin-top: 16px;">
             <button onclick="handleLogout()" class="btn btn-outline"
-                style="border-color: var(--error-color); color: var(--error-color);">
+                style="border-color: var(--md-sys-color-error); color: var(--md-sys-color-error);">
                 Log Out
             </button>
         </div>
 
     </div>
 
+    <!-- M3 Navigation Bar -->
+    <nav class="dashboard-bottom-nav" aria-label="Dashboard navigation">
+        <a class="dashboard-nav-item" href="dashboard.html">
+            <span class="dashboard-nav-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                    <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                </svg>
+            </span>
+            <span>Home</span>
+        </a>
+        <a class="dashboard-nav-item" href="notifications.html">
+            <span class="dashboard-nav-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                </svg>
+            </span>
+            <span>Alerts</span>
+        </a>
+        <a class="dashboard-nav-item" href="help.html">
+            <span class="dashboard-nav-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="16" x2="12" y2="12"></line>
+                    <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                </svg>
+            </span>
+            <span>How it works</span>
+        </a>
+        <a class="dashboard-nav-item active" href="profile.html" aria-current="page">
+            <span class="dashboard-nav-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+            </span>
+            <span>Profile</span>
+        </a>
+    </nav>
+
     <script src="assets/js/main.js"></script>
     <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const profile = JSON.parse(localStorage.getItem('userProfile')) || {};
+            const firstName = profile.firstName || '';
+            const lastName  = profile.lastName  || '';
+            const phone     = profile.phone     || '';
+            const email     = profile.email     || '';
+
+            const nameEl     = document.querySelector('.card h2');
+            const emailEl    = document.querySelector('.card p');
+            const initialsEl = document.querySelector('.card .profile-initials');
+            const inputs     = document.querySelectorAll('form input');
+            const fNameInput = inputs[0];
+            const lNameInput = inputs[1];
+            const phoneInput = inputs[2];
+
+            if (nameEl)     nameEl.innerText     = (firstName + ' ' + lastName).trim() || 'Your Name';
+            if (emailEl)    emailEl.innerText    = email || 'your@email.com';
+            if (initialsEl) initialsEl.innerText = ((firstName[0] || '') + (lastName[0] || '')).toUpperCase() || '?';
+            if (fNameInput) fNameInput.value = firstName;
+            if (lNameInput) lNameInput.value = lastName;
+            if (phoneInput) phoneInput.value = phone;
+        });
+
         function handleSave(e) {
             e.preventDefault();
             const btn = e.target.querySelector('button[type="submit"]');
             const originalText = btn.innerText;
 
-            // Get values
-            const firstName = e.target.querySelector('input[type="text"]:nth-of-type(1)').value;
-            const lastName = e.target.querySelector('input[type="text"]:nth-of-type(2)').value;
+            const inputs = e.target.querySelectorAll('input');
+            const firstName = inputs[0]?.value?.trim() || 'User';
+            const lastName = inputs[1]?.value?.trim() || '';
+            const phone = inputs[2]?.value?.trim() || '';
+            const existing = JSON.parse(localStorage.getItem('userProfile')) || {};
 
-            // Save to LocalStorage
-            localStorage.setItem('userProfile', JSON.stringify({ firstName, lastName }));
+            const updated = { ...existing, firstName, lastName, phone };
+            localStorage.setItem('userProfile', JSON.stringify(updated));
 
-            // Update UI immediately (optional, but good feedback)
-            document.querySelector('.card h2').innerText = `${firstName} ${lastName}`;
-            document.querySelector('.card .profile-initials').innerText = `${firstName[0]}${lastName[0]}`;
+            document.querySelector('.card h2').innerText = `${firstName} ${lastName}`.trim() || 'Your Name';
+            document.querySelector('.card .profile-initials').innerText = (((firstName[0] || '') + (lastName[0] || '')).toUpperCase()) || '?';
 
-            // Simulate saving
             btn.innerText = "Saving...";
             btn.disabled = true;
 
@@ -98,12 +158,16 @@
                     btn.innerText = originalText;
                     btn.style.backgroundColor = "";
                     btn.disabled = false;
-                }, 2000);
-            }, 800);
+                }, 1500);
+            }, 600);
         }
 
         function handleLogout() {
             if (confirm('Are you sure you want to logout?')) {
+                localStorage.removeItem('userProfile');
+                localStorage.removeItem('myTokenId');
+                localStorage.removeItem('myToken');
+                sessionStorage.clear();
                 window.location.href = 'auth.html';
             }
         }

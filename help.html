@@ -5,29 +5,44 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DigiToken - Help & Support</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/style.css">
     <link rel="stylesheet" href="assets/css/dashboard.css">
+    <link rel="icon" href="assets/img/favicon.png" type="image/png">
+    <link rel="icon" href="assets/img/favicon.ico" sizes="any">
     <style>
         .faq-item {
-            border-bottom: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--md-sys-color-outline-variant);
+        }
+
+        .faq-item:last-child {
+            border-bottom: none;
         }
 
         .faq-question {
-            padding: 15px 0;
-            font-weight: 600;
+            appearance: none;
+            background: transparent;
+            border: none;
+            width: 100%;
+            font: inherit;
+            color: var(--md-sys-color-on-surface);
+            text-align: left;
+            padding: 16px 0;
+            font-weight: 500;
+            font-size: 1rem;
             cursor: pointer;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 12px;
         }
 
         .faq-answer {
-            padding-bottom: 15px;
-            color: var(--text-muted);
+            padding-bottom: 16px;
+            color: var(--md-sys-color-on-surface-variant);
             display: none;
             line-height: 1.6;
-            font-size: 0.95rem;
+            font-size: 0.925rem;
         }
 
         .faq-item.active .faq-answer {
@@ -35,7 +50,9 @@
         }
 
         .faq-icon {
-            transition: transform 0.3s;
+            display: inline-flex;
+            transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1);
+            color: var(--md-sys-color-on-surface-variant);
         }
 
         .faq-item.active .faq-icon {
@@ -43,117 +60,145 @@
         }
 
         .support-card {
-            background: linear-gradient(135deg, var(--primary-color) 0%, #4facfe 100%);
-            color: white;
-            padding: 20px;
-            border-radius: 12px;
+            background: var(--md-sys-color-primary-container);
+            color: var(--md-sys-color-on-primary-container);
+            padding: 24px;
+            border-radius: 24px;
             text-align: center;
-            margin-bottom: 20px;
+            margin-bottom: 16px;
         }
     </style>
 </head>
 
 <body class="dashboard-page">
     <nav class="navbar">
-        <a href="dashboard.html" class="nav-brand" data-back>
-            <span style="font-size: 1.2rem;">←</span> Back
+        <a href="dashboard.html" class="nav-brand" data-back style="font-size: 1.125rem;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 12H5"></path>
+                <path d="M12 19l-7-7 7-7"></path>
+            </svg>
+            <span>Help &amp; Support</span>
         </a>
-        <div style="font-weight: 600;">Help & Support</div>
-        <button id="theme-toggle" class="theme-toggle"></button>
+        <button id="theme-toggle" class="theme-toggle" role="switch" aria-checked="false" aria-label="Toggle theme"></button>
     </nav>
 
-    <div class="container" style="padding-top: 80px;">
+    <div class="container" style="padding-top: 84px;">
 
-        <!-- Support Hero -->
+        <!-- M3 Support Hero -->
         <div class="support-card">
-            <div style="font-size: 2rem; margin-bottom: 10px;">🎧</div>
-            <h2 style="margin-bottom: 5px;">Need Assistance?</h2>
-            <p style="opacity: 0.9; margin-bottom: 15px;">Our support team is available 24/7 for you.</p>
-            <button class="btn"
-                style="background: white; color: var(--primary-color); width: auto; font-weight: 600;">Contact
-                Support</button>
+            <div style="margin-bottom: 12px; display: flex; justify-content: center;" aria-hidden="true">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 18v-6a9 9 0 0 1 18 0v6"></path>
+                    <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path>
+                </svg>
+            </div>
+            <h2 style="margin-bottom: 6px;">Need Assistance?</h2>
+            <p style="opacity: 0.85; margin-bottom: 16px; font-size: 0.925rem;">Our support team is ready to help with queue issues.</p>
+            <button type="button" class="btn btn-primary" onclick="contactSupport()" style="width: auto;">
+                Contact Support
+            </button>
         </div>
 
-        <div class="card">
-            <h3 style="margin-bottom: 20px;">Frequently Asked Questions</h3>
+        <div class="card" style="border-radius: 20px;">
+            <h3 style="margin-bottom: 8px;">Frequently Asked Questions</h3>
 
             <div class="faq-list">
                 <div class="faq-item">
-                    <div class="faq-question" onclick="toggleFaq(this)">
-                        How do I get a token?
-                        <span class="faq-icon">▼</span>
-                    </div>
+                    <button type="button" class="faq-question" onclick="toggleFaq(this)" aria-expanded="false">
+                        <span>How do I get a token?</span>
+                        <span class="faq-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </span>
+                    </button>
                     <div class="faq-answer">
                         You can get a token in two ways:
-                        <ul style="margin-left: 20px; margin-top: 5px;">
-                            <li><strong>Online Booking:</strong> Log in to the dashboard, click "Book Token", select
-                                your service and time slot.</li>
-                            <li><strong>Walk-in:</strong> Visit our service center and our staff will issue a Walk-in
-                                (W-xx) token for you.</li>
+                        <ul style="margin-left: 20px; margin-top: 6px;">
+                            <li><strong>Online Booking:</strong> Log in to the dashboard, tap "Book New Token", select your service and time slot.</li>
+                            <li><strong>Walk-in:</strong> Visit our service center and scan the QR code to receive a Walk-in (W-XXX) token.</li>
                         </ul>
                     </div>
                 </div>
 
                 <div class="faq-item">
-                    <div class="faq-question" onclick="toggleFaq(this)">
-                        What happens if I'm late?
-                        <span class="faq-icon">▼</span>
-                    </div>
+                    <button type="button" class="faq-question" onclick="toggleFaq(this)" aria-expanded="false">
+                        <span>What happens if I'm late?</span>
+                        <span class="faq-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </span>
+                    </button>
                     <div class="faq-answer">
-                        If you miss your called number, please report to the service desk immediately. We might be able
-                        to slot you in as a "No Show" recovery, or you may need to take a new Walk-in token.
+                        If you miss your called number, please report to the service desk immediately. We can recover your turn or issue a fresh Walk-in token.
                     </div>
                 </div>
 
                 <div class="faq-item">
-                    <div class="faq-question" onclick="toggleFaq(this)">
-                        How do notifications work?
-                        <span class="faq-icon">▼</span>
-                    </div>
+                    <button type="button" class="faq-question" onclick="toggleFaq(this)" aria-expanded="false">
+                        <span>How do notifications work?</span>
+                        <span class="faq-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </span>
+                    </button>
                     <div class="faq-answer">
-                        We send updates via Email and WhatsApp (if enabled). You will receive alerts when:
-                        <ol style="margin-left: 20px; margin-top: 5px;">
-                            <li>Your token is generated.</li>
-                            <li>There are 5 people ahead of you.</li>
-                            <li>It is your turn to be served.</li>
-                        </ol>
+                        We send updates via Browser, Email, and WhatsApp (when enabled) as your token is created and when it is called to the counter.
                     </div>
                 </div>
 
                 <div class="faq-item">
-                    <div class="faq-question" onclick="toggleFaq(this)">
-                        Can I cancel my token?
-                        <span class="faq-icon">▼</span>
-                    </div>
+                    <button type="button" class="faq-question" onclick="toggleFaq(this)" aria-expanded="false">
+                        <span>Can I cancel my token?</span>
+                        <span class="faq-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </span>
+                    </button>
                     <div class="faq-answer">
-                        Yes, you can cancel your pending token from the "Recent Activity" section in your Dashboard.
-                        This helps us serve others faster!
+                        Yes, tap "Leave Queue / Cancel Token" on your active token card in the Dashboard at any time while waiting.
                     </div>
                 </div>
             </div>
         </div>
 
-        <div style="margin-top: 20px; text-align: center; color: var(--text-muted); font-size: 0.9rem;">
-            DigiToken Support System v2.0 (Sri Lanka)
+        <div style="margin-top: 20px; text-align: center; color: var(--md-sys-color-on-surface-variant); font-size: 0.85rem;">
+            DigiToken Support System v2.0
         </div>
 
     </div>
 
     <nav class="dashboard-bottom-nav" aria-label="Dashboard navigation">
         <a class="dashboard-nav-item" href="dashboard.html">
-            <span class="dashboard-nav-icon" aria-hidden="true">🏠</span>
+            <span class="dashboard-nav-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                    <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                </svg>
+            </span>
             <span>Home</span>
         </a>
         <a class="dashboard-nav-item" href="notifications.html">
-            <span class="dashboard-nav-icon" aria-hidden="true">🔔</span>
+            <span class="dashboard-nav-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                </svg>
+            </span>
             <span>Alerts</span>
         </a>
         <a class="dashboard-nav-item active" href="help.html" aria-current="page">
-            <span class="dashboard-nav-icon" aria-hidden="true">💡</span>
+            <span class="dashboard-nav-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="16" x2="12" y2="12"></line>
+                    <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                </svg>
+            </span>
             <span>How it works</span>
         </a>
         <a class="dashboard-nav-item" href="profile.html">
-            <span class="dashboard-nav-icon" aria-hidden="true">👤</span>
+            <span class="dashboard-nav-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+            </span>
             <span>Profile</span>
         </a>
     </nav>
@@ -161,7 +206,13 @@
     <script src="assets/js/main.js"></script>
     <script>
         function toggleFaq(el) {
-            el.parentElement.classList.toggle('active');
+            const item = el.parentElement;
+            const isOpen = item.classList.toggle('active');
+            el.setAttribute('aria-expanded', String(isOpen));
+        }
+
+        function contactSupport() {
+            window.location.href = 'mailto:support@digitoken.lk?subject=DigiToken%20Support%20Request';
         }
     </script>
 </body>

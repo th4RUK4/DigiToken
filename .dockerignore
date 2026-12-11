@@ -1,0 +1,25 @@
+# Version control and editor config
+.git
+.github
+.claude
+
+# Dependencies and temp files
+node_modules
+npm-debug.log*
+*.tmp*
+data/*.tmp*
+
+# Secrets and local environment
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Docker configuration
+Dockerfile*
+docker-compose*.yml
+
+# Non-runtime documentation
+agents/
+agent.md
+docs/

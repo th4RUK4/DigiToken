@@ -1,3 +1,5 @@
+import { handleLocationUpdatedEvent } from './map.js';
+
 export function initLiveNotifications({ onQueueUpdated, enabled }) {
     if (!enabled || typeof EventSource === 'undefined') return;
 
@@ -8,6 +10,13 @@ export function initLiveNotifications({ onQueueUpdated, enabled }) {
     events.addEventListener('notification', event => {
         const notification = JSON.parse(event.data);
         if (notification.channel === 'browser') showBrowserNotification(notification.message);
+    });
+    events.addEventListener('location_updated', event => {
+        try {
+            handleLocationUpdatedEvent(JSON.parse(event.data));
+        } catch (err) {
+            console.error('[notifications] malformed location_updated payload', err);
+        }
     });
 }
 

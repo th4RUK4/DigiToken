@@ -4,13 +4,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="DigiToken - Smart Queue Management System">
     <title>DigiToken - Welcome</title>
-    <!-- GFonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="icon" href="assets/img/favicon.png" type="image/png">
+    <link rel="icon" href="assets/img/favicon.ico" sizes="any">
 </head>
 
 <body>
@@ -18,27 +19,30 @@
     <!-- Splash Screen -->
     <div id="splash-screen" class="splash-screen">
         <div class="flex-col flex-center animate-fade-in">
-            <!-- Logo Image -->
             <img src="assets/img/logo.png" alt="DigiToken Logo" class="splash-logo">
-            <h1 style="margin-top: 20px; font-size: 1.5rem; color: var(--primary-color);">DigiToken</h1>
-            <p style="color: var(--text-muted); font-size: 0.875rem;">Your Queue, Digitized.</p>
+            <h1 aria-hidden="true" style="margin-top: 20px; font-size: 1.5rem; color: var(--md-sys-color-primary);">DigiToken</h1>
+            <p style="color: var(--md-sys-color-on-surface-variant); font-size: 0.875rem;">Your Queue, Digitized.</p>
         </div>
     </div>
 
-    <!-- Navigation -->
+    <!-- M3 Top App Bar -->
     <nav class="navbar">
         <div class="nav-brand">
-            <span>🔹 DigiToken</span>
+            <img src="assets/img/logo.png" alt="DigiToken Logo" style="height: 30px; width: 30px; object-fit: contain;">
+            <span>DigiToken</span>
         </div>
-        <button id="theme-toggle" class="theme-toggle" aria-label="Toggle Dark Mode">🌙</button>
+        <button id="theme-toggle" class="theme-toggle" role="switch" aria-checked="false" aria-label="Toggle Dark Mode"></button>
     </nav>
 
     <!-- Welcome Content -->
-    <div class="container flex-center">
-        <div class="flex-col space-y-6 animate-fade-in" style="width: 100%;">
-            <div style="text-align: center; margin-bottom: 2rem;">
-                <h1 style="font-size: 2.5rem; margin-bottom: 0.5rem;">Hello! 👋</h1>
-                <p style="color: var(--text-muted);">Welcome to the future of queuing.</p>
+    <main class="container flex-center" style="padding-top: 84px;">
+        <div class="card flex-col space-y-6 animate-fade-in" style="width: 100%; max-width: 440px; padding: 32px 24px; border-radius: 24px;">
+            <div style="text-align: center;">
+                <div style="width: 72px; height: 72px; margin: 0 auto 16px; border-radius: 20px; background: var(--md-sys-color-primary-container); display: grid; place-items: center;" aria-hidden="true">
+                    <img src="assets/img/logo.png" alt="" style="width: 48px; height: 48px; object-fit: contain;">
+                </div>
+                <h1 style="font-size: 2rem; font-weight: 500; margin-bottom: 6px;">Welcome to DigiToken</h1>
+                <p style="color: var(--md-sys-color-on-surface-variant); margin-bottom: 0;">Smart, contactless queue management.</p>
             </div>
 
             <div class="space-y-4">
@@ -46,20 +50,32 @@
                     Login / Sign Up
                 </a>
 
-                <a href="walkin.html" class="btn btn-outline">
+                <a href="walkin.html" class="btn btn-tonal">
                     Walk-in (Quick Token)
                 </a>
             </div>
 
-            <div style="text-align: center; margin-top: 2rem;">
-                <a href="admin.html" style="font-size: 0.875rem; color: var(--text-muted); text-decoration: underline;">
-                    Admin Login
+            <div style="text-align: center; padding-top: 8px; border-top: 1px solid var(--md-sys-color-outline-variant);">
+                <a href="auth.html?role=admin" class="btn btn-ghost" style="width: auto; font-size: 0.875rem;">
+                    Staff &amp; Admin Login
                 </a>
             </div>
         </div>
-    </div>
+    </main>
 
-    <script src="assets/js/main.js"></script>
+    <script src="assets/js/main.js" defer></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const adminToken  = sessionStorage.getItem('digitoken_admin_token');
+            const userProfile = localStorage.getItem('userProfile');
+
+            if (adminToken) {
+                window.location.replace('admin.html');
+            } else if (userProfile) {
+                window.location.replace('dashboard.html');
+            }
+        });
+    </script>
 </body>
 
 </html>

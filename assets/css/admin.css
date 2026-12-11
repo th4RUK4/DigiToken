@@ -1,97 +1,877 @@
-/* Admin workspace styles and accessible interaction states. */
+/* Material Design 3 (M3) Admin Workspace: Drawer, Tonal Cards, Pill Search, Segmented Buttons, Squircle FAB, Bottom Sheets */
 
 :root {
-    --admin-content-width: 960px;
-    --admin-focus: 0 0 0 3px rgba(127, 86, 217, 0.22);
+    --admin-sidebar-width: 280px;
 }
 
-.admin-page .container {
-    max-width: var(--admin-content-width);
+.admin-page {
+    min-height: 100vh;
+    background: var(--md-sys-color-surface);
+    color: var(--md-sys-color-on-surface);
 }
 
-.admin-page button:focus-visible,
-.admin-page a:focus-visible,
-.admin-page input:focus-visible,
-.admin-page select:focus-visible {
-    outline: none;
-    box-shadow: var(--admin-focus);
+.app-shell {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
 }
 
-.admin-page .navbar {
-    height: 64px;
+/* M3 Navigation Drawer */
+.sidebar {
+    width: var(--admin-sidebar-width);
+    flex-shrink: 0;
+    background: var(--md-sys-color-surface-container-low);
+    border-right: 1px solid var(--md-sys-color-outline-variant);
+    padding: 16px 12px;
+    display: flex;
+    flex-direction: column;
+    transition: margin-left 0.25s cubic-bezier(0.2, 0, 0, 1), transform 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
 
-.admin-page .navbar .btn {
-    min-height: 38px;
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 16px 20px;
 }
 
-.admin-page .view-section {
-    padding-bottom: 24px;
+.sidebar-brand-wrap {
+    text-decoration: none;
 }
 
-.admin-page .token-action {
-    width: auto;
-    min-width: 72px;
-    padding: 7px 12px;
+.sidebar-brand-title {
+    font-size: 1.25rem;
+    font-weight: 500;
+    color: var(--md-sys-color-on-surface);
+    margin: 0;
+}
+
+.sidebar-brand-sub {
     font-size: 0.78rem;
+    color: var(--md-sys-color-on-surface-variant);
+    margin: 2px 0 0;
 }
 
-.admin-page .bottom-nav {
-    left: 50%;
-    right: auto;
-    bottom: 14px;
-    width: min(92%, 560px);
-    transform: translateX(-50%);
-    border: 1px solid var(--border-color);
-    border-radius: 18px;
-    padding: 8px max(10px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom));
-    box-shadow: var(--shadow-md);
-}
-
-.admin-page .nav-item {
-    appearance: none;
-    border: 0;
+.sidebar-close {
+    display: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 9999px;
+    border: none;
     background: transparent;
+    color: var(--md-sys-color-on-surface-variant);
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.sidebar-close:hover {
+    background: var(--md-sys-color-surface-container-highest);
+}
+
+.sidebar-section-label {
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--md-sys-color-on-surface-variant);
+    padding: 8px 16px;
+}
+
+.sidebar-menu {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+/* M3 Drawer Destination Pill (56px height, full pill) */
+.sidebar .nav-item {
+    appearance: none;
+    background: transparent;
+    border: 0;
     font: inherit;
-    padding: 5px 14px;
-    border-radius: 8px;
+    width: 100%;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 24px 0 16px;
+    border-radius: 9999px;
+    color: var(--md-sys-color-on-surface-variant);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.admin-page .nav-item:hover {
-    background: var(--bg-color);
+.sidebar .nav-item:hover {
+    background: var(--md-sys-color-surface-container-highest);
+    color: var(--md-sys-color-on-surface);
 }
 
-.admin-page .chart-card {
+.sidebar .nav-item.active,
+.sidebar .nav-item[aria-current="page"] {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    font-weight: 700;
+}
+
+.sidebar .nav-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.sidebar-user {
+    margin-top: 16px;
+    padding: 12px 16px;
+    border-radius: 16px;
+    background: var(--md-sys-color-surface-container);
+}
+
+.user-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.user-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 9999px;
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.875rem;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.user-name {
+    font-weight: 500;
+    font-size: 0.9rem;
+    color: var(--md-sys-color-on-surface);
+}
+
+.user-role {
+    font-size: 0.75rem;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+/* Main Content Area */
+.main {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 16px 16px 48px;
+}
+
+/* M3 Top App Bar */
+.main-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 64px;
+    margin-bottom: 16px;
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
     min-width: 0;
 }
 
-@media (max-width: 480px) {
-    .admin-page {
-        padding-bottom: 92px;
+.header-title-block {
+    min-width: 0;
+}
+
+.header-context-label {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--md-sys-color-on-surface-variant);
+    margin: 0;
+}
+
+.main-header h1 {
+    font-size: 1.375rem;
+    font-weight: 500;
+    color: var(--md-sys-color-on-surface);
+    margin: 0;
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+/* M3 Standard Icon Button (40x40 target with state layer) */
+.icon-btn-m3 {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 9999px;
+    border: none;
+    background: transparent;
+    color: var(--md-sys-color-on-surface-variant);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.icon-btn-m3:hover {
+    background: var(--md-sys-color-surface-container-highest);
+    color: var(--md-sys-color-on-surface);
+}
+
+.mobile-only-btn {
+    display: none;
+}
+
+/* STRICTLY SEPARATED SECTIONS: only active section is visible */
+.view-section {
+    display: none !important;
+}
+
+.view-section.active {
+    display: block !important;
+    animation: fadeIn 0.2s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.view-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* M3 Stat Cards (Tonal Surface Container High) */
+.stat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.stat-card {
+    background: var(--md-sys-color-surface-container);
+    border-radius: 16px;
+    padding: 16px;
+}
+
+.stat-label {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--md-sys-color-on-surface-variant);
+    margin: 0;
+}
+
+.stat-value {
+    margin: 6px 0 0;
+    font-size: 1.75rem;
+    font-weight: 500;
+    color: var(--md-sys-color-on-surface);
+    line-height: 1.15;
+}
+
+.stat-value.tone-primary {
+    color: var(--md-sys-color-primary);
+}
+
+/* M3 Queue Overview Card (Primary Container Header + Actions) */
+.summary-dl {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.summary-dl dt {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.summary-dl dd {
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--md-sys-color-on-surface);
+    margin: 2px 0 0;
+}
+
+.summary-dl dd.is-primary {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--md-sys-color-primary);
+}
+
+.action-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.btn-danger-text {
+    color: var(--md-sys-color-error) !important;
+}
+
+.btn-danger-text:hover {
+    background: var(--md-sys-color-error-container) !important;
+    color: var(--md-sys-color-on-error-container) !important;
+}
+
+/* M3 Pill Search Bar (52px height, surface-container-high, 9999px radius) */
+.search-wrap {
+    position: relative;
+}
+
+.search-icon {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--md-sys-color-on-surface-variant);
+    pointer-events: none;
+    display: flex;
+}
+
+.search-input-m3 {
+    width: 100%;
+    height: 52px;
+    padding: 0 20px 0 48px;
+    border-radius: 9999px;
+    border: none;
+    background: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface);
+    font-size: 1rem;
+    transition: box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.search-input-m3:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--md-sys-color-primary);
+    background: var(--md-sys-color-surface-container-highest);
+}
+
+.filter-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.filter-row select {
+    flex: 1;
+}
+
+.filter-row .btn {
+    width: auto;
+    flex-shrink: 0;
+}
+
+/* Segmented tabs & switch-toggle inherit directly from style.css */
+
+/* M3 Assist Chips (Quick Issue Walk-in) */
+.quick-toggle-btn {
+    appearance: none;
+    background: transparent;
+    border: none;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font: inherit;
+    font-weight: 500;
+    color: var(--md-sys-color-on-surface);
+    cursor: pointer;
+    padding: 4px 0;
+}
+
+.quick-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.quick-pill {
+    height: 36px;
+    border-radius: 8px;
+    border: 1px solid var(--md-sys-color-outline);
+    background: transparent;
+    color: var(--md-sys-color-on-surface);
+    padding: 0 14px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.quick-pill:hover {
+    background: var(--md-sys-color-secondary-container);
+    border-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+}
+
+/* Token List Item Cards */
+.token-section-title {
+    font-size: 0.875rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: var(--md-sys-color-on-surface-variant);
+    margin: 4px 0 8px;
+}
+
+.token-section-count {
+    font-weight: 400;
+}
+
+.token-row-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    list-style: none;
+}
+
+.token-list-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-radius: 16px;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    background: var(--md-sys-color-surface-container-low);
+    padding: 12px 16px;
+    transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.token-list-item:hover {
+    background: var(--md-sys-color-surface-container);
+}
+
+.token-list-item.is-completed {
+    opacity: 0.75;
+}
+
+.row-circle-check {
+    width: 40px;
+    height: 40px;
+    border-radius: 9999px;
+    border: 2px solid var(--md-sys-color-outline);
+    background: transparent;
+    color: var(--md-sys-color-on-surface-variant);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.row-circle-check:hover {
+    border-color: var(--md-sys-color-primary);
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+}
+
+.row-circle-check.is-active {
+    border-color: var(--md-sys-color-primary);
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+}
+
+.row-body {
+    min-width: 0;
+    flex: 1;
+}
+
+.row-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.row-id {
+    font-weight: 500;
+    font-size: 1rem;
+    color: var(--md-sys-color-on-surface);
+}
+
+.row-meta {
+    font-size: 0.875rem;
+    color: var(--md-sys-color-on-surface-variant);
+    margin-top: 2px;
+}
+
+.row-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.row-icon-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 9999px;
+    border: none;
+    background: transparent;
+    color: var(--md-sys-color-on-surface-variant);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.row-icon-btn:hover {
+    background: var(--md-sys-color-surface-container-highest);
+}
+
+.row-icon-btn.danger {
+    color: var(--md-sys-color-error);
+}
+
+.row-icon-btn.danger:hover {
+    background: var(--md-sys-color-error-container);
+    color: var(--md-sys-color-on-error-container);
+}
+
+/* M3 Empty State Card */
+.empty-card {
+    background: var(--md-sys-color-surface-container-low);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: 20px;
+    padding: 40px 20px;
+    text-align: center;
+}
+
+.empty-icon-circle {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 14px;
+    border-radius: 9999px;
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    display: grid;
+    place-items: center;
+}
+
+.empty-card h3 {
+    font-size: 1.125rem;
+    font-weight: 500;
+    margin-bottom: 4px;
+}
+
+.empty-card p {
+    font-size: 0.875rem;
+    color: var(--md-sys-color-on-surface-variant);
+    max-width: 280px;
+    margin: 0 auto 16px;
+}
+
+.empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+
+.empty-actions .btn {
+    width: auto;
+}
+
+/* M3 Floating Action Button (FAB: 56x56 Rounded Square 16px Radius + Elevation 3) */
+.fab-btn {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 30;
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    border: none;
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    display: grid;
+    place-items: center;
+    box-shadow: var(--md-elevation-3);
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+.fab-btn:hover {
+    filter: brightness(0.96);
+    box-shadow: 0 6px 12px 4px rgba(0, 0, 0, 0.14), 0 2px 4px rgba(0, 0, 0, 0.16);
+}
+
+.fab-btn:active {
+    transform: scale(0.95);
+}
+
+/* Analytics Chart */
+.chart-bars {
+    height: 150px;
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+    padding-top: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+/* M3 Setting Row */
+.setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+}
+
+/* M3 Modal Bottom Sheet & Dialog (28px corner radius + drag handle) */
+.sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.38);
+}
+
+.sheet-backdrop.open {
+    display: flex;
+}
+
+.sheet {
+    width: 100%;
+    max-height: 92vh;
+    overflow: auto;
+    border-radius: 28px 28px 0 0;
+    background: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface);
+    padding: 12px 24px calc(24px + env(safe-area-inset-bottom, 0px));
+    box-shadow: var(--md-elevation-3);
+    animation: sheetUp 0.22s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.sheet-handle {
+    width: 32px;
+    height: 4px;
+    border-radius: 9999px;
+    background: var(--md-sys-color-on-surface-variant);
+    opacity: 0.4;
+    margin: 0 auto 14px;
+}
+
+.sheet-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+}
+
+.sheet-header h2 {
+    font-size: 1.25rem;
+    font-weight: 500;
+    margin: 0;
+}
+
+.field-label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    margin-bottom: 14px;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.field-label .field-control {
+    margin-top: 6px;
+}
+
+/* M3 Bottom Navigation Bar (80px height, Surface Container, 64x32px Active Pill Indicator) */
+.bottom-tab-nav {
+    display: none;
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 40;
+    grid-template-columns: repeat(4, 1fr);
+    min-height: 80px;
+    border-top: 1px solid var(--md-sys-color-outline-variant);
+    background: var(--md-sys-color-surface-container);
+    padding: 8px 4px calc(10px + env(safe-area-inset-bottom, 0px));
+}
+
+.tab-item {
+    appearance: none;
+    border: none;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    color: var(--md-sys-color-on-surface-variant);
+    font-size: 0.75rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color 0.15s ease;
+}
+
+.tab-pill {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 32px;
+    border-radius: 9999px;
+    transition: background-color 0.2s cubic-bezier(0.2, 0, 0, 1), color 0.2s ease;
+}
+
+.tab-item:hover .tab-pill {
+    background: var(--md-sys-color-surface-container-highest);
+}
+
+.tab-item.active,
+.tab-item[aria-current="page"] {
+    color: var(--md-sys-color-on-surface);
+    font-weight: 700;
+}
+
+.tab-item.active .tab-pill,
+.tab-item[aria-current="page"] .tab-pill {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+}
+
+/* Scrim overlay for mobile drawer */
+.overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.38);
+    z-index: 49;
+    display: none;
+}
+
+.overlay.open {
+    display: block;
+}
+
+/* Responsive Breakpoints */
+@media (min-width: 768px) {
+    .app-shell {
+        flex-direction: row;
     }
 
-    .admin-page .navbar {
-        padding: 0 12px;
+    .app-shell.sidebar-collapsed .sidebar {
+        margin-left: calc(-1 * var(--admin-sidebar-width));
     }
 
-    .admin-page .navbar .btn {
-        padding: 6px 9px !important;
-        font-size: 0.72rem !important;
+    .stat-grid {
+        grid-template-columns: repeat(4, 1fr);
     }
 
-    .admin-page .donut-layout {
-        gap: 14px;
+    .sheet-backdrop {
+        align-items: center;
     }
 
-    .admin-page .donut {
-        flex-basis: 106px;
-        width: 106px;
-        height: 106px;
+    .sheet {
+        max-width: 448px;
+        border-radius: 28px;
+        padding: 24px;
+    }
+
+    .sheet-handle {
+        display: none;
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .admin-page .view-section.active {
-        animation: none;
+@media (max-width: 767px) {
+    .sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: var(--admin-sidebar-width);
+        height: 100vh;
+        z-index: 50;
+        border-radius: 0 16px 16px 0;
+        transform: translateX(-100%);
     }
+
+    .sidebar.open {
+        transform: translateX(0);
+    }
+
+    .sidebar-close {
+        display: inline-flex;
+    }
+
+    .mobile-only-btn {
+        display: inline-flex;
+    }
+
+    .main {
+        padding-bottom: calc(156px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .bottom-tab-nav {
+        display: grid;
+    }
+
+    .fab-btn {
+        right: 16px;
+        bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+/* ============================================================
+   Map panel styles (view-map)
+   ============================================================ */
+
+#view-map .map-error-banner {
+    background: var(--md-sys-color-error-container, #fce8e6);
+    color: var(--md-sys-color-on-error-container, #410e0b);
+    border-radius: 12px;
+    padding: 24px;
+    text-align: center;
+    font-size: 0.9rem;
+}
+
+.map-unresolved-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.map-warn-label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--warning-color, #b56800);
+    margin: 0 0 4px;
+}
+
+.map-warn-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8125rem;
+    flex-wrap: wrap;
+}
+
+/* Map badge variant for geocode status */
+.badge-warn {
+    background-color: var(--warning-container, #fdf3e7);
+    color: var(--warning-color, #b56800);
+}
+
+/* Live-location pin icon on the Leaflet map */
+.live-pin {
+    font-size: 1.25rem;
+    line-height: 1;
 }
