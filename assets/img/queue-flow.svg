@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 220" role="img" aria-labelledby="title description">
+  <title id="title">Queue ticket moving toward a service counter</title>
+  <desc id="description">A ticket glides past two waiting spots to a staffed counter in a repeating illustration.</desc>
+  <defs>
+    <linearGradient id="background" x2="1" y2="1"><stop stop-color="#f7f2ff"/><stop offset="1" stop-color="#eee8fb"/></linearGradient>
+    <linearGradient id="ticket" x2="1" y2="1"><stop stop-color="#875bd5"/><stop offset="1" stop-color="#6750a4"/></linearGradient>
+    <filter id="shadow" x="-30%" y="-40%" width="160%" height="190%"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#40286d" flood-opacity=".18"/></filter>
+  </defs>
+  <style>
+    .traveler{animation:travel 6s cubic-bezier(.45,0,.2,1) infinite;transform-origin:112px 110px}
+    .pulse{animation:pulse 6s ease-in-out infinite}
+    .signal{animation:signal 6s ease-in-out infinite}
+    @keyframes travel{0%,9%{transform:translateX(0)} 35%,48%{transform:translateX(86px)} 75%,90%{transform:translateX(185px)} 100%{transform:translateX(0)}}
+    @keyframes pulse{0%,65%,100%{opacity:.8} 75%,87%{opacity:1}}
+    @keyframes signal{0%,60%,100%{opacity:.25} 70%,88%{opacity:1}}
+    @media(prefers-reduced-motion:reduce){.traveler,.pulse,.signal{animation:none}.traveler{transform:translateX(185px)}.signal{opacity:1}}
+  </style>
+  <rect x="8" y="8" width="424" height="204" rx="30" fill="url(#background)"/>
+  <path d="M70 155H368" stroke="#c7b7e7" stroke-width="4" stroke-linecap="round" stroke-dasharray="3 12"/>
+  <circle cx="112" cy="155" r="7" fill="#cabbe7"/><circle cx="198" cy="155" r="7" fill="#cabbe7"/><circle cx="297" cy="155" r="7" fill="#cabbe7"/>
+  <g class="pulse" transform="translate(347 64)">
+    <rect width="61" height="78" rx="14" fill="#fff" stroke="#d7c8f0" stroke-width="2"/>
+    <path d="M17 28h27M17 38h27M17 48h18" stroke="#6750a4" stroke-width="4" stroke-linecap="round"/>
+    <circle class="signal" cx="48" cy="62" r="8" fill="#30a56d"/>
+  </g>
+  <g class="traveler" filter="url(#shadow)">
+    <path d="M78 62h68v18a10 10 0 0 0 0 20v41H78v-18a10 10 0 0 0 0-20V62Z" fill="url(#ticket)"/>
+    <path d="M91 83h40M91 93h23" stroke="#eee5ff" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="112" cy="116" r="11" fill="#fff" opacity=".9"/>
+    <path d="m107 116 4 4 7-8" fill="none" stroke="#6750a4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <path d="M38 37c15-14 29-15 45-8M376 174c12 7 25 8 38 1" fill="none" stroke="#d1c2ee" stroke-width="3" stroke-linecap="round"/>
+</svg>
