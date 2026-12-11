@@ -103,7 +103,9 @@ function tokenMarkup(token) {
     const isOnline = token.type === 'online';
     const badgeClass = isOnline ? 'badge-online' : 'badge-walkin';
     const typeLabel = isOnline ? 'Pre-Booked' : 'Walk-In';
-    const action = token.status === 'waiting'
+    const action = token.status === 'scheduled' && !token.checkedInAt
+        ? `<button data-action="check-in" data-token-id="${token.id}" class="btn btn-outline token-action">Check in</button>`
+        : token.status === 'waiting'
         ? `<button data-action="serve" data-token-id="${token.id}" class="btn btn-outline token-action">Serve</button>`
         : token.status === 'serving'
             ? `<button data-action="complete" data-token-id="${token.id}" class="btn btn-primary token-action">Done</button>`
@@ -118,7 +120,7 @@ function tokenMarkup(token) {
             <div style="font-size: 0.8rem; color: var(--text-muted);">${token.service.replaceAll('&', '&amp;').replaceAll('<', '&lt;')} • ${token.time}</div>
         </div>
         <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 5px;">
-            <span class="badge ${token.status === 'serving' ? 'badge-status-serving' : 'badge-status-waiting'}">${token.status.charAt(0).toUpperCase() + token.status.slice(1)}</span>
+            <span class="badge ${token.status === 'serving' ? 'badge-status-serving' : 'badge-status-waiting'}">${token.checkedInAt && token.status === 'scheduled' ? 'Arrived' : token.status.charAt(0).toUpperCase() + token.status.slice(1)}</span>
             ${action}
         </div>
     </div>`;

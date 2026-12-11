@@ -36,6 +36,7 @@
         <section class="card space-y-4" aria-live="polite">
             <h3 id="ticket-id"></h3>
             <p id="ticket-status">Checking queue…</p>
+            <button class="btn btn-outline" id="check-in" hidden>Check in at the counter</button>
             <p id="connection" role="status"></p>
         </section>
         <a href="service.html" class="btn btn-primary">Book a visit</a>
@@ -67,6 +68,15 @@
     <script>
         watchQueue(tokens => {
             const ticket = tokens.find(item => item.id === localStorage.getItem('digitoken_ticket'));
+            const button = document.querySelector('#check-in');
+            button.hidden = !(location.search.includes('checkin=1') && ticket?.status === 'scheduled' && !ticket.checkedInAt);
+            button.onclick = async () => {
+                const response = await fetch('/api/tokens/' + ticket.id + '/check-in', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ownerKey: localStorage.getItem('digitoken_owner_' + ticket.id) })
+                });
+                if (!response.ok) alert('Please ask staff to check you in.');
+            };
             document.querySelector('#ticket-id').textContent = ticket?.id || '';
             const waiting = tokens.filter(item => item.status === 'waiting');
             const states = {

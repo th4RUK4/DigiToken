@@ -251,6 +251,11 @@
         }
 
         async function handleScan(rawValue) {
+            if (rawValue === 'digitoken://check-in') {
+                stopScanner();
+                location.href = 'dashboard.html?checkin=1';
+                return;
+            }
             stopScanner();
             document.getElementById('step-scan').classList.add('hidden');
             document.getElementById('step-processing').classList.remove('hidden');

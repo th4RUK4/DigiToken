@@ -36,9 +36,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!button) return;
         switchAdminTab(button.dataset.view, button);
     });
-    document.getElementById('token-list')?.addEventListener('click', event => {
+    document.getElementById('token-list')?.addEventListener('click', async event => {
         const button = event.target.closest('[data-action]');
         if (!button) return;
+        if (button.dataset.action === 'check-in') {
+            try {
+                const response = await fetch('/api/tokens/' + button.dataset.tokenId + '/check-in', {
+                    method: 'POST',
+                    headers: { Authorization: 'Bearer ' + sessionStorage.getItem('digitoken_admin_token') }
+                });
+                if (!response.ok) alert('Check-in failed. Verify staff sign-in and ticket status.');
+            } catch { alert('Check-in unavailable. Try again.'); }
+            return;
+        }
         updateStatus(button.dataset.tokenId, button.dataset.action === 'serve' ? 'serving' : 'completed');
     });
 });

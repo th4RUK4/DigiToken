@@ -318,7 +318,7 @@ let appointmentTimer;
 
 function scheduleAppointments(tokens) {
   clearTimeout(appointmentTimer);
-  const times = tokens.filter(ticket => ticket.status === 'scheduled').map(ticket => Date.parse(ticket.appointment));
+  const times = tokens.filter(ticket => ticket.status === 'scheduled' && ticket.checkedInAt).map(ticket => Date.parse(ticket.appointment));
   if (!times.length) return;
   const delay = Math.min(...times) - Date.now();
   appointmentTimer = setTimeout(() => {
@@ -331,7 +331,7 @@ function scheduleAppointments(tokens) {
 
 async function activateAppointments() {
   const store = await readStore();
-  const due = store.tokens.filter(ticket => ticket.status === 'scheduled' && Date.parse(ticket.appointment) <= Date.now());
+  const due = store.tokens.filter(ticket => ticket.status === 'scheduled' && ticket.checkedInAt && Date.parse(ticket.appointment) <= Date.now());
   if (due.length) {
     for (const ticket of due) ticket.status = 'waiting';
     store.tokens = store.tokens.filter(ticket => !due.includes(ticket)).concat(due);
@@ -339,6 +339,11 @@ async function activateAppointments() {
     broadcast('queue-updated', { tokens: store.tokens });
   }
   scheduleAppointments(store.tokens);
+}
+
+function ownsTicket(store, id, key) {
+  if (typeof key !== 'string' || !/^[a-f0-9]{32}$/.test(key)) return false;
+  return store.ownerHashes?.[id] === crypto.createHash('sha256').update(key).digest('hex');
 }
 
 async function routeApi(request, response, pathname, body) {
@@ -431,11 +436,34 @@ async function routeApi(request, response, pathname, body) {
       store.ticketRequests ||= {};
       store.ticketRequests[body.requestId] = token.id;
     }
+    if (typeof body.ownerKey === 'string' && /^[a-f0-9]{32}$/.test(body.ownerKey)) {
+      store.ownerHashes ||= {};
+      store.ownerHashes[token.id] = crypto.createHash('sha256').update(body.ownerKey).digest('hex');
+    }
     store.tokens.push(token);
     await createNotification(store, token.id, `Token ${token.id} was created (${token.status}).`, body.channel);
     scheduleAppointments(store.tokens);
     broadcast('queue-updated', { tokens: store.tokens });
     return sendJson(response, 201, token);
+  }
+
+  const checkIn = pathname.match(/^\/api\/tokens\/([\w-]+)\/check-in$/);
+  if (checkIn && request.method === 'POST') {
+    const id = checkIn[1];
+    if (!ownsTicket(store, id, body?.ownerKey) && !requireRole(request, response, 'admin')) return;
+    const ticket = store.tokens.find(item => item.id === id);
+    if (!ticket) return sendJson(response, 404, { error: 'Ticket not found' });
+    if (ticket.checkedInAt) return sendJson(response, 200, ticket);
+    if (ticket.status !== 'scheduled') return sendJson(response, 409, { error: 'Only scheduled visits need check-in' });
+    ticket.checkedInAt = new Date().toISOString();
+    if (Date.parse(ticket.appointment) <= Date.now()) {
+      ticket.status = 'waiting';
+      store.tokens = store.tokens.filter(item => item !== ticket).concat(ticket);
+    }
+    await writeStore(store);
+    scheduleAppointments(store.tokens);
+    broadcast('queue-updated', { tokens: store.tokens });
+    return sendJson(response, 200, ticket);
   }
 
   const statusMatch = pathname.match(/^\/api\/tokens\/([^/]+)\/status$/);
@@ -485,6 +513,9 @@ async function routeApi(request, response, pathname, body) {
  */
 async function serveStatic(response, pathname) {
   const requestedPath = pathname === '/' ? '/index.html' : pathname;
+  if (!/^\/[\w-]+\.html$/.test(requestedPath) && !/^\/assets\/[\w./-]+\.(css|js|png|svg|jpg|webp)$/.test(requestedPath)) {
+    return sendJson(response, 404, { error: 'File not found' });
+  }
   const filePath = path.resolve(ROOT, `.${requestedPath}`);
   if (!filePath.startsWith(ROOT + path.sep)) return sendJson(response, 403, { error: 'forbidden' });
 
