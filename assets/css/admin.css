@@ -830,6 +830,12 @@
     }
 }
 
+@media (max-width: 480px) {
+    .main-header { flex-wrap: wrap; }
+    .main-header .header-left { flex: 1 1 100%; }
+    .main-header .header-actions { width: 100%; justify-content: flex-end; }
+}
+
 /* ============================================================
    Map panel styles (view-map)
    ============================================================ */

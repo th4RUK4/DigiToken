@@ -104,6 +104,51 @@
     --md-elevation-3: 0 6px 14px rgba(0, 0, 0, 0.6);
 }
 
+/* User-selected contrast palette, available in both themes. */
+[data-high-contrast] {
+    --md-sys-color-primary: #003f88;
+    --md-sys-color-on-primary: #fff;
+    --md-sys-color-primary-container: #d9e9ff;
+    --md-sys-color-on-primary-container: #001b3d;
+    --md-sys-color-secondary: #003f88;
+    --md-sys-color-on-secondary: #fff;
+    --md-sys-color-secondary-container: #d9e9ff;
+    --md-sys-color-on-secondary-container: #001b3d;
+    --md-sys-color-surface: #fff;
+    --md-sys-color-surface-container-lowest: #fff;
+    --md-sys-color-surface-container-low: #f3f7fc;
+    --md-sys-color-surface-container: #e8f1fc;
+    --md-sys-color-surface-container-high: #d9e9ff;
+    --md-sys-color-surface-container-highest: #c6ddfa;
+    --md-sys-color-on-surface: #111;
+    --md-sys-color-on-surface-variant: #222;
+    --md-sys-color-outline: #333;
+    --md-sys-color-outline-variant: #555;
+    --primary-hover: #002d64;
+}
+
+[data-theme="dark"][data-high-contrast] {
+    --md-sys-color-primary: #ffdf5d;
+    --md-sys-color-on-primary: #000;
+    --md-sys-color-primary-container: #493d00;
+    --md-sys-color-on-primary-container: #fff2b2;
+    --md-sys-color-secondary: #ffdf5d;
+    --md-sys-color-on-secondary: #000;
+    --md-sys-color-secondary-container: #493d00;
+    --md-sys-color-on-secondary-container: #fff2b2;
+    --md-sys-color-surface: #000;
+    --md-sys-color-surface-container-lowest: #000;
+    --md-sys-color-surface-container-low: #101010;
+    --md-sys-color-surface-container: #171717;
+    --md-sys-color-surface-container-high: #242424;
+    --md-sys-color-surface-container-highest: #303030;
+    --md-sys-color-on-surface: #fff;
+    --md-sys-color-on-surface-variant: #f1f1f1;
+    --md-sys-color-outline: #fff;
+    --md-sys-color-outline-variant: #bbb;
+    --primary-hover: #fff2b2;
+}
+
 /* Reset & Base */
 * {
     box-sizing: border-box;
@@ -341,6 +386,40 @@ a {
 
 .theme-toggle:hover {
     opacity: 0.92;
+}
+
+.accessibility-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 0 0 auto;
+}
+
+.contrast-toggle {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 auto;
+    border: 2px solid var(--md-sys-color-outline);
+    border-radius: 12px;
+    background: var(--md-sys-color-surface-container-lowest);
+    color: var(--md-sys-color-on-surface);
+    font: 700 0.875rem/1 'Roboto', system-ui, sans-serif;
+    cursor: pointer;
+}
+
+.contrast-toggle[aria-pressed="true"] {
+    background: var(--md-sys-color-primary);
+    border-color: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+}
+
+@media (max-width: 360px) {
+    .dashboard-page .nav-brand img { display: none; }
+}
+
+[data-high-contrast] .card,
+[data-high-contrast] .btn {
+    border: 2px solid var(--md-sys-color-outline);
 }
 
 /* Animations */

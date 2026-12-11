@@ -5,6 +5,7 @@
 
 document.addEventListener('DOMContentLoaded', () => {
     initTheme();
+    initContrast();
     initSplash();
     initBackButtons();
 });
@@ -19,6 +20,35 @@ function initBackButtons() {
             }
             window.location.href = button.getAttribute('href') || 'dashboard.html';
         });
+    });
+}
+
+/* A persistent, keyboard-accessible contrast control on shared app headers. */
+function initContrast() {
+    const themeToggle = document.getElementById('theme-toggle');
+    if (!themeToggle) return;
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'contrast-toggle';
+    button.textContent = 'HC';
+    const controls = document.createElement('div');
+    controls.className = 'accessibility-controls';
+    themeToggle.before(controls);
+    controls.append(button, themeToggle);
+
+    const setContrast = enabled => {
+        document.documentElement.toggleAttribute('data-high-contrast', enabled);
+        button.setAttribute('aria-pressed', String(enabled));
+        button.setAttribute('aria-label', enabled ? 'Turn high contrast off' : 'Turn high contrast on');
+        button.title = enabled ? 'Turn high contrast off' : 'Turn high contrast on';
+    };
+
+    setContrast(localStorage.getItem('highContrast') === 'on');
+    button.addEventListener('click', () => {
+        const enabled = !document.documentElement.hasAttribute('data-high-contrast');
+        setContrast(enabled);
+        localStorage.setItem('highContrast', enabled ? 'on' : 'off');
     });
 }
 
