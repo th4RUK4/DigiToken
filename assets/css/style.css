@@ -580,3 +580,13 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
     outline-offset: 3px;
 }
 .service-card { color: var(--text-main); font: inherit; }
+
+.queue-illustration, .booking-illustration {
+    display: block;
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+    margin-inline: auto;
+}
+.queue-illustration { max-width: 440px; }
+.booking-illustration { max-width: 360px; margin-block: 0 20px; }

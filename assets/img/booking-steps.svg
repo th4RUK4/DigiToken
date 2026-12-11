@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 126" role="img" aria-labelledby="title description">
+  <title id="title">Choose a service, reserve a time, receive a ticket</title>
+  <desc id="description">Three connected illustrations light up in sequence and repeat.</desc>
+  <style>
+    .step-one,.step-two,.step-three{animation:glow 6s ease-in-out infinite}
+    .step-two{animation-delay:2s}.step-three{animation-delay:4s}
+    @keyframes glow{0%,30%,100%{opacity:.56;transform:translateY(0)} 10%,22%{opacity:1;transform:translateY(-5px)}}
+    @media(prefers-reduced-motion:reduce){.step-one,.step-two,.step-three{animation:none;opacity:1}}
+  </style>
+  <path d="M76 63h208" stroke="#c7b7e7" stroke-width="3" stroke-dasharray="5 7"/>
+  <g class="step-one"><rect x="15" y="19" width="88" height="88" rx="24" fill="#eee7fa"/><rect x="39" y="45" width="40" height="32" rx="6" fill="none" stroke="#6750a4" stroke-width="3"/><path d="M47 55h23M47 64h16" stroke="#6750a4" stroke-width="3" stroke-linecap="round"/></g>
+  <g class="step-two"><rect x="136" y="19" width="88" height="88" rx="24" fill="#e8ddf8"/><rect x="159" y="43" width="42" height="39" rx="6" fill="none" stroke="#6750a4" stroke-width="3"/><path d="M159 54h42M170 39v9M190 39v9" stroke="#6750a4" stroke-width="3" stroke-linecap="round"/><circle cx="179" cy="68" r="5" fill="#6750a4"/></g>
+  <g class="step-three"><rect x="257" y="19" width="88" height="88" rx="24" fill="#ded0f6"/><path d="M283 43h36v13a7 7 0 0 0 0 14v13h-36V70a7 7 0 0 0 0-14V43Z" fill="#6750a4"/><path d="M293 56h16M293 64h12" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>
+</svg>
