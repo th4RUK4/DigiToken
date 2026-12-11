@@ -52,7 +52,7 @@ function renderWallet() {
     const states = {
         scheduled: (ticket.checkedInAt ? 'Arrived · ' : 'Booked · Scan the counter QR when you arrive · ') + ticket.appointment?.replace('T', ' at '),
         waiting: 'Waiting · Position ' + (waiting.indexOf(ticket) + 1),
-        serving: 'Proceed to counter 1',
+        serving: 'Proceed to counter ' + (ticket.counter || 1),
         completed: 'Visit completed',
         'no-show': 'Marked as no-show · Speak to staff'
     };

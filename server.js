@@ -15,6 +15,7 @@ const STORE_PATH = process.env.STORE_PATH || path.join(ROOT, 'data', 'store.json
 const clients = new Set();
 
 const MIME_TYPES = {
+  '.svg': 'image/svg+xml',
   '.css': 'text/css; charset=utf-8',
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -336,9 +337,32 @@ async function activateAppointments() {
     for (const ticket of due) ticket.status = 'waiting';
     store.tokens = store.tokens.filter(ticket => !due.includes(ticket)).concat(due);
     await writeStore(store);
-    broadcast('queue-updated', { tokens: store.tokens });
+    broadcast('queue-updated', queueSnapshot(store));
   }
   scheduleAppointments(store.tokens);
+}
+
+function countersFor(store) {
+  return store.counters || [{ id: 1, services: ['*'] }];
+}
+
+function queueSnapshot(store) {
+  return { tokens: store.tokens, counters: countersFor(store) };
+}
+
+function startService(store, ticket, counter) {
+  const current = store.tokens.find(item => item.status === 'serving' && (item.counter || 1) === counter);
+  if (current) {
+    current.status = 'completed';
+    current.completedAt = new Date().toISOString();
+  }
+  ticket.counter = counter;
+  ticket.status = 'serving';
+  ticket.startedAt = new Date().toISOString();
+}
+
+function accepts(counter, ticket) {
+  return counter && (counter.services.includes('*') || counter.services.includes(ticket.service));
 }
 
 function appointmentProblem(store, value, service, excludeId) {
@@ -389,7 +413,7 @@ async function routeApi(request, response, pathname, body) {
   }
 
   if (request.method === 'GET' && pathname === '/api/queue') {
-    return sendJson(response, 200, { tokens: store.tokens });
+    return sendJson(response, 200, queueSnapshot(store));
   }
 
   if (request.method === 'GET' && pathname === '/api/notifications') {
@@ -404,7 +428,7 @@ async function routeApi(request, response, pathname, body) {
     });
     response.write('retry: 5000\n\n');
     clients.add(response);
-    response.write(`event: queue-updated\ndata: ${JSON.stringify({ tokens: store.tokens })}\n\n`);
+    response.write(`event: queue-updated\ndata: ${JSON.stringify(queueSnapshot(store))}\n\n`);
     request.on('close', () => clients.delete(response));
     return;
   }
@@ -447,13 +471,39 @@ async function routeApi(request, response, pathname, body) {
     store.tokens.push(token);
     await createNotification(store, token.id, `Token ${token.id} was created (${token.status}).`, body.channel);
     scheduleAppointments(store.tokens);
-    broadcast('queue-updated', { tokens: store.tokens });
+    broadcast('queue-updated', queueSnapshot(store));
     return sendJson(response, 201, token);
   }
 
   if (pathname === '/api/tickets/recover' && request.method === 'POST') {
     if (!ownsTicket(store, body?.id, body?.ownerKey)) return sendJson(response, 403, { error: 'Invalid recovery link' });
     return sendJson(response, 200, { id: body.id });
+  }
+
+  const counterPath = pathname.match(/^\/api\/counters\/([1-9]\d?)\/(services|next)$/);
+  if (counterPath && request.method === 'POST') {
+    if (!requireRole(request, response, 'admin')) return;
+    const id = Number(counterPath[1]);
+    const counters = countersFor(store);
+    const counter = counters.find(item => item.id === id);
+    if (counterPath[2] === 'services') {
+      if (!Array.isArray(body?.services) || body.services.length > 50 ||
+          !body.services.every(service => typeof service === 'string' && service.trim() && service.length <= 100)) {
+        return sendJson(response, 400, { error: 'Enter a valid service list' });
+      }
+      const services = [...new Set(body.services.map(service => service.trim()))];
+      const current = store.tokens.find(item => item.status === 'serving' && (item.counter || 1) === id);
+      if (current && !accepts({ services }, current)) return sendJson(response, 409, { error: 'Finish the current ticket before changing these services' });
+      store.counters = counters.filter(item => item.id !== id).concat({ id, services });
+      await writeStore(store);
+    } else {
+      const ticket = store.tokens.find(item => item.status === 'waiting' && accepts(counter, item));
+      if (!ticket) return sendJson(response, 409, { error: 'No eligible tickets waiting' });
+      startService(store, ticket, id);
+      await createNotification(store, ticket.id, ticket.id + ' · Proceed to counter ' + id, 'browser');
+    }
+    broadcast('queue-updated', queueSnapshot(store));
+    return sendJson(response, 200, queueSnapshot(store));
   }
 
   const change = pathname.match(/^\/api\/tokens\/([\w-]+)\/(cancel|reschedule)$/);
@@ -470,7 +520,7 @@ async function routeApi(request, response, pathname, body) {
     }
     await writeStore(store);
     scheduleAppointments(store.tokens);
-    broadcast('queue-updated', { tokens: store.tokens });
+    broadcast('queue-updated', queueSnapshot(store));
     return sendJson(response, 200, ticket);
   }
 
@@ -489,7 +539,7 @@ async function routeApi(request, response, pathname, body) {
     }
     await writeStore(store);
     scheduleAppointments(store.tokens);
-    broadcast('queue-updated', { tokens: store.tokens });
+    broadcast('queue-updated', queueSnapshot(store));
     return sendJson(response, 200, ticket);
   }
 
@@ -506,18 +556,23 @@ async function routeApi(request, response, pathname, body) {
     if (body.status === 'no-show' && token.status !== 'serving') {
       return sendJson(response, 409, { error: 'Ticket is no longer being served' });
     }
+    const counter = Number(body.counter ?? 1);
     if (body.status === 'serving') {
-      store.tokens.forEach(item => {
-        if (item.status === 'serving') item.status = 'completed';
-      });
+      if (token.status !== 'waiting' || !accepts(countersFor(store).find(item => item.id === counter), token)) {
+        return sendJson(response, 409, { error: 'This ticket cannot be called at this counter' });
+      }
+      startService(store, token, counter);
+    } else {
+      if (body.counter !== undefined && (token.counter || 1) !== counter) return sendJson(response, 409, { error: 'Ticket belongs to another counter' });
+      if (body.status === 'completed' && token.status === 'serving') token.completedAt = new Date().toISOString();
+      token.status = body.status;
     }
-    token.status = body.status;
 
     const message = body.status === 'serving'
       ? `Your token ${token.id} is now being served.`
       : `Token ${token.id} status changed to ${body.status}.`;
     await createNotification(store, token.id, message, body.channel);
-    broadcast('queue-updated', { tokens: store.tokens });
+    broadcast('queue-updated', queueSnapshot(store));
     return sendJson(response, 200, token);
   }
 
