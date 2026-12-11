@@ -5,89 +5,351 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DigiToken - Book Token</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="icon" href="assets/img/favicon.png" type="image/png">
+    <link rel="icon" href="assets/img/favicon.ico" sizes="any">
     <style>
         .service-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 15px;
+            gap: 12px;
         }
 
         .service-card {
-            background: var(--surface-color);
-            border: 2px solid var(--border-color);
-            border-radius: 12px;
-            padding: 20px;
+            background: var(--md-sys-color-surface-container-low);
+            border: 1px solid var(--md-sys-color-outline-variant);
+            border-radius: 16px;
+            padding: 20px 16px;
             text-align: center;
             cursor: pointer;
-            transition: all 0.2s;
+            font-weight: 500;
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
         }
 
         .service-card:hover,
         .service-card.selected {
-            border-color: var(--primary-color);
-            background: rgba(0, 86, 210, 0.05);
+            border-color: var(--md-sys-color-primary);
+            background: var(--md-sys-color-primary-container);
+            color: var(--md-sys-color-on-primary-container);
         }
 
+        .service-icon {
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .view {
+            display: none;
+        }
+
+        .view.active {
+            display: block;
+            animation: fadeIn 0.25s cubic-bezier(0.2, 0, 0, 1);
+        }
+
+        .time-slot {
+            padding: 10px 8px;
+            border: 1px solid var(--md-sys-color-outline);
+            border-radius: 8px;
+            text-align: center;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            background: transparent;
+            color: var(--md-sys-color-on-surface);
+            transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .time-slot.disabled {
+            background: var(--md-sys-color-surface-container-highest);
+            color: var(--md-sys-color-on-surface-variant);
+            border-color: var(--md-sys-color-outline-variant);
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .time-slot.selected {
+            background: var(--md-sys-color-secondary-container);
+            color: var(--md-sys-color-on-secondary-container);
+            border-color: var(--md-sys-color-secondary-container);
+            font-weight: 700;
+        }
     </style>
 </head>
 
 <body>
     <nav class="navbar">
-        <a href="dashboard.html" class="nav-brand" data-back>
-            <!-- Back Arrow -->
-            <span style="font-size: 1.2rem;">←</span> Book Service
+        <a href="dashboard.html" class="nav-brand" data-back style="font-size: 1.125rem;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 12H5"></path>
+                <path d="M12 19l-7-7 7-7"></path>
+            </svg>
+            <span>Book Service</span>
         </a>
-        <button id="theme-toggle" class="theme-toggle">🌙</button>
+        <button id="theme-toggle" class="theme-toggle" role="switch" aria-checked="false" aria-label="Toggle Theme"></button>
     </nav>
 
-    <div class="container" style="padding-top: 80px;">
+    <div class="container" style="padding-top: 84px;">
 
-        <form id="booking" class="card space-y-4">
-            <h2 tabindex="-1" id="step-title">Step 1 of 3 · Choose a service</h2>
-            <section id="services" class="service-grid">
-                <button type="button" class="service-card">Banking</button>
-                <button type="button" class="service-card">Medical</button>
-                <button type="button" class="service-card">Government</button>
-                <button type="button" class="service-card">Utility Bill</button>
-            </section>
-            <section id="schedule" class="space-y-4" hidden>
-                <label for="date">Visit date</label>
-                <input class="input-field" type="date" id="date" required>
-                <label for="slot">Time at the service center</label>
-                <select class="input-field" id="slot" required>
-                    <option value="">Choose a time</option>
-                    <option>09:00</option>
-                    <option>09:15</option>
-                    <option>09:30</option>
-                    <option>09:45</option>
-                    <option>10:00</option>
-                    <option>10:15</option>
-                    <option>10:30</option>
-                    <option>10:45</option>
-                    <option>11:00</option>
-                    <option>11:15</option>
-                    <option>11:30</option>
-                    <option>11:45</option>
-                </select>
-                <button type="button" class="btn btn-ghost" data-back-step="1">Back</button>
-                <button class="btn btn-primary">Continue</button>
-            </section>
-            <section id="review" class="space-y-4" hidden>
-                <p id="summary"></p>
-                <button type="button" class="btn btn-ghost" data-back-step="2">Edit visit</button>
-                <button class="btn btn-primary">Confirm booking</button>
-            </section>
-            <p id="error" role="alert"></p>
-            <section id="receipt" hidden>
-                <p id="ticket-number"></p>
-                <a class="btn btn-primary" href="dashboard.html">View my ticket</a>
-            </section>
-        </form>
+        <!-- STEP 1: SERVICE SELECT -->
+        <div id="step-1" class="view active">
+            <h2 style="margin-bottom: 16px;">Select Service</h2>
+            <div class="service-grid" id="service-grid">
+                <!-- Rendered by JS from SERVICES config -->
+            </div>
+        </div>
+
+        <!-- STEP 2: DATE & TIME -->
+        <div id="step-2" class="view">
+            <h2 style="margin-bottom: 16px;">Select Time</h2>
+
+            <div class="space-y-4">
+                <div>
+                    <label style="display: block; margin-bottom: 6px; font-size: 0.875rem; font-weight: 500; color: var(--md-sys-color-on-surface-variant);">Date</label>
+                    <input type="date" class="input-field" id="booking-date">
+                </div>
+
+                <div>
+                    <label style="display: block; margin-bottom: 8px; font-size: 0.875rem; font-weight: 500; color: var(--md-sys-color-on-surface-variant);">Available Slots</label>
+
+                    <div style="display: flex; gap: 16px; margin-bottom: 12px; font-size: 0.8rem; color: var(--md-sys-color-on-surface-variant);">
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            <div style="width: 12px; height: 12px; border: 1px solid var(--md-sys-color-outline); border-radius: 3px;"></div>
+                            <span>Available</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            <div style="width: 12px; height: 12px; background: var(--md-sys-color-surface-container-highest); border-radius: 3px; opacity: 0.6;"></div>
+                            <span>Booked</span>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
+                        <div class="time-slot" onclick="selectTime(this)">09:00 AM</div>
+                        <div class="time-slot" onclick="selectTime(this)">09:15 AM</div>
+                        <div class="time-slot" onclick="selectTime(this)">09:30 AM</div>
+                        <div class="time-slot" onclick="selectTime(this)">09:45 AM</div>
+                        <div class="time-slot" onclick="selectTime(this)">10:00 AM</div>
+                        <div class="time-slot" onclick="selectTime(this)">10:15 AM</div>
+                        <div class="time-slot" onclick="selectTime(this)">10:30 AM</div>
+                        <div class="time-slot" onclick="selectTime(this)">10:45 AM</div>
+                        <div class="time-slot" onclick="selectTime(this)">11:00 AM</div>
+                        <div class="time-slot" onclick="selectTime(this)">11:15 AM</div>
+                        <div class="time-slot" onclick="selectTime(this)">11:30 AM</div>
+                        <div class="time-slot" onclick="selectTime(this)">11:45 AM</div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-top: 28px; display: flex; gap: 10px;">
+                <button class="btn btn-ghost" onclick="showStep(1)">Back</button>
+                <button class="btn btn-primary" onclick="goToConfirm()">Continue</button>
+            </div>
+        </div>
+
+        <!-- STEP 3: CONFIRM -->
+        <div id="step-3" class="view">
+            <h2 style="margin-bottom: 16px;">Confirm Details</h2>
+
+            <div class="card space-y-4" style="border-radius: 20px; padding: 20px;">
+                <div>
+                    <div style="color: var(--md-sys-color-on-surface-variant); font-size: 0.85rem;">Service</div>
+                    <div style="font-weight: 500; font-size: 1.1rem;" id="confirm-service">Banking</div>
+                </div>
+                <div>
+                    <div style="color: var(--md-sys-color-on-surface-variant); font-size: 0.85rem;">Date &amp; Time</div>
+                    <div style="font-weight: 500;" id="confirm-datetime">Today • 10:00 AM</div>
+                </div>
+
+                <div style="border-top: 1px solid var(--md-sys-color-outline-variant); padding-top: 16px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <span style="display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 0.925rem;">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                                <polyline points="22 7 12 13 2 7"></polyline>
+                            </svg>
+                            Notify via Email
+                        </span>
+                        <label class="switch-toggle">
+                            <input type="checkbox" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 0.925rem;">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                            </svg>
+                            Notify via WhatsApp
+                        </span>
+                        <label class="switch-toggle">
+                            <input type="checkbox" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-top: 28px; display: flex; gap: 10px;">
+                <button class="btn btn-ghost" onclick="showStep(2)">Back</button>
+                <button class="btn btn-primary" onclick="confirmBooking()">Confirm Booking</button>
+            </div>
+        </div>
+
+        <!-- STEP 4: SUCCESS -->
+        <div id="step-4" class="view" style="text-align: center;">
+            <div style="width: 64px; height: 64px; background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); border-radius: 9999px; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;" aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+            </div>
+            <h2>Token Generated!</h2>
+            <p style="color: var(--md-sys-color-on-surface-variant);">You have successfully joined the queue.</p>
+
+            <div class="card" style="margin: 24px 0; border-radius: 24px; padding: 28px 20px; border: 2px solid var(--md-sys-color-primary);">
+                <div id="token-id-display" style="font-size: 3.5rem; font-weight: 700; color: var(--md-sys-color-primary); line-height: 1;">A-001</div>
+                <div id="queue-position-display" style="font-size: 1rem; font-weight: 500; color: var(--md-sys-color-on-surface-variant); margin-top: 8px;">Queue Position: Calculating...</div>
+            </div>
+
+            <a href="dashboard.html" class="btn btn-primary">Go to Dashboard</a>
+        </div>
+
     </div>
-    <script src="assets/js/main.js"></script>
     <script src="assets/js/ticket.js"></script>
-    <script src="assets/js/booking.js"></script>
+    <script src="assets/js/main.js"></script>
+    <script>
+        let selectedService = 'Banking';
+        let selectedTimeSlot = null;
+        let ticketRequestId = newTicketRequestId();
+
+        // ── Service config ───────────────────────────────────────────────────────
+        // To add, remove, or rename a service, edit this array only.
+        const SERVICES = [
+            {
+                name: 'Banking',
+                icon: `<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 22 7 12 2"></polygon><line x1="4" y1="10" x2="4" y2="18"></line><line x1="9" y1="10" x2="9" y2="18"></line><line x1="15" y1="10" x2="15" y2="18"></line><line x1="20" y1="10" x2="20" y2="18"></line><line x1="2" y1="18" x2="22" y2="18"></line><line x1="2" y1="22" x2="22" y2="22"></line></svg>`
+            },
+            {
+                name: 'Medical',
+                icon: `<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"></rect><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>`
+            },
+            {
+                name: 'Government',
+                icon: `<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L3 7v2h18V7L12 2z"></path><path d="M5 11v7"></path><path d="M10 11v7"></path><path d="M14 11v7"></path><path d="M19 11v7"></path><rect x="2" y="20" width="20" height="2"></rect></svg>`
+            },
+            {
+                name: 'Utility Bill',
+                icon: `<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>`
+            }
+        ];
+
+        function renderServices() {
+            const grid = document.getElementById('service-grid');
+            if (!grid) return;
+            grid.innerHTML = SERVICES.map(s => `
+                <div class="service-card" onclick="selectService(event, '${s.name.replace(/'/g, "\\'")}')">
+                    <span class="service-icon" aria-hidden="true">${s.icon}</span>
+                    ${s.name}
+                </div>`).join('');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderServices();
+            const dateInput = document.querySelector('#booking-date');
+            if (dateInput) {
+                const today = new Date().toISOString().split('T')[0];
+                dateInput.value = today;
+                dateInput.min = today;
+            }
+        });
+
+        function showStep(n) {
+            document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+            document.getElementById('step-' + n).classList.add('active');
+
+            if (n === 3) {
+                const dateInput = document.querySelector('#booking-date');
+                const dateStr = dateInput?.value || 'Today';
+                const dtEl = document.getElementById('confirm-datetime');
+                if (dtEl) dtEl.innerText = `${dateStr} • ${selectedTimeSlot}`;
+            }
+        }
+
+        function goToConfirm() {
+            if (!selectedTimeSlot) {
+                alert('Please select a time slot before continuing.');
+                return;
+            }
+            showStep(3);
+        }
+
+        function selectService(e, name) {
+            selectedService = name;
+            const csEl = document.getElementById('confirm-service');
+            if (csEl) csEl.innerText = name;
+
+            document.querySelectorAll('.service-card').forEach(c => c.classList.remove('selected'));
+            e.currentTarget.classList.add('selected');
+
+            setTimeout(() => showStep(2), 250);
+        }
+
+        function selectTime(el) {
+            document.querySelectorAll('.time-slot').forEach(t => t.classList.remove('selected'));
+            el.classList.add('selected');
+            selectedTimeSlot = el.innerText.trim();
+        }
+
+        function selectedTime24() {
+            const [time, meridiem] = selectedTimeSlot.split(' ');
+            let [hours, minutes] = time.split(':').map(Number);
+            if (meridiem === 'PM' && hours !== 12) hours += 12;
+            if (meridiem === 'AM' && hours === 12) hours = 0;
+            return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+        }
+
+        async function confirmBooking() {
+            const service = selectedService || SERVICES[0].name;
+            const confirmBtn = document.querySelector('#step-3 .btn-primary');
+            if (confirmBtn) confirmBtn.disabled = true;
+
+            try {
+                const date = document.querySelector('#booking-date').value;
+                const token = await issueTicket({
+                    type: 'online',
+                    service,
+                    appointment: `${date}T${selectedTime24()}`,
+                    requestId: ticketRequestId
+                });
+
+                localStorage.setItem('myTokenId', token.id);
+                localStorage.setItem('myToken', JSON.stringify(token));
+
+                const tokenDisplay = document.getElementById('token-id-display');
+                if (tokenDisplay) tokenDisplay.innerText = token.id;
+
+                try {
+                    const qRes = await fetch('/api/queue');
+                    if (qRes.ok) {
+                        const qData = await qRes.json();
+                        const waiting = (qData.tokens || []).filter(t => t.status === 'waiting');
+                        const pos = waiting.findIndex(t => t.id === token.id);
+                        const posText = pos !== -1 ? `Queue Position: ${pos + 1}` : 'Appointment booked';
+                        const posDisplay = document.getElementById('queue-position-display');
+                        if (posDisplay) posDisplay.innerText = posText;
+                    }
+                } catch (error) {
+                    console.warn('Queue position is temporarily unavailable:', error);
+                }
+                showStep(4);
+                ticketRequestId = newTicketRequestId();
+            } catch (error) {
+                alert(error.message || 'Unable to reach the DigiToken API.');
+            } finally {
+                if (confirmBtn) confirmBtn.disabled = false;
+            }
+        }
+    </script>
 </body>
 </html>

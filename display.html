@@ -5,23 +5,25 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DigiToken - Public Display</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="icon" href="assets/img/favicon.png" type="image/png">
+    <link rel="icon" href="assets/img/favicon.ico" sizes="any">
     <style>
         :root {
-            --display-bg: #07131f;
-            --display-panel: #0d2233;
-            --display-panel-light: #123149;
-            --display-line: rgba(143, 211, 232, 0.2);
-            --display-text: #f4fbff;
-            --display-muted: #8fb5c5;
-            --display-accent: #54d6e8;
-            --display-highlight: #ffc857;
+            --display-bg: var(--md-sys-color-surface);
+            --display-panel: var(--md-sys-color-surface-container-low);
+            --display-panel-light: var(--md-sys-color-surface-container);
+            --display-line: var(--md-sys-color-outline-variant);
+            --display-text: var(--md-sys-color-on-surface);
+            --display-muted: var(--md-sys-color-on-surface-variant);
+            --display-accent: var(--md-sys-color-primary);
+            --display-highlight: var(--md-sys-color-primary-container);
+            --display-on-highlight: var(--md-sys-color-on-primary-container);
         }
 
         body {
             overflow: hidden;
-            /* No scroll for TV */
             background-color: var(--display-bg);
             color: var(--display-text);
             display: flex;
@@ -36,7 +38,7 @@
 
         .main-panel {
             flex: 2;
-            background: linear-gradient(135deg, var(--display-panel-light) 0%, var(--display-bg) 72%);
+            background: radial-gradient(circle at top left, var(--display-panel-light), var(--display-bg) 72%);
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -47,35 +49,36 @@
         .side-panel {
             flex: 1;
             background: var(--display-panel);
-            padding: 40px;
+            padding: 36px;
             display: flex;
             flex-direction: column;
         }
 
         .now-serving-label {
-            font-size: 2rem;
+            font-size: 1.75rem;
+            font-weight: 500;
             color: var(--display-muted);
             text-transform: uppercase;
-            letter-spacing: 4px;
-            margin-bottom: 20px;
+            letter-spacing: 3px;
+            margin-bottom: 16px;
         }
 
         .huge-token {
-            font-size: 15rem;
-            font-weight: 800;
+            font-size: 14rem;
+            font-weight: 700;
             line-height: 1;
             color: var(--display-accent);
-            text-shadow: 0 0 50px rgba(84, 214, 232, 0.38);
-            animation: pulse 2s infinite;
+            animation: pulse 2.2s infinite;
         }
 
         .counter-info {
-            font-size: 3rem;
-            margin-top: 20px;
+            font-size: 2.5rem;
+            font-weight: 500;
+            margin-top: 24px;
             background: var(--display-highlight);
-            color: #152331;
-            padding: 10px 40px;
-            border-radius: 20px;
+            color: var(--display-on-highlight);
+            padding: 12px 40px;
+            border-radius: 9999px;
         }
 
         .list-header {
@@ -127,54 +130,191 @@
         <!-- LEFT: NOW SERVING -->
         <div class="main-panel">
             <div class="now-serving-label">Now Serving</div>
-            <div class="huge-token">—</div>
-            <div class="counter-info">Counter 01</div>
+            <div class="huge-token" id="now-serving-token">--</div>
+            <div class="counter-info" id="now-serving-counter">Counter 01</div>
         </div>
 
         <!-- RIGHT: UPCOMING -->
         <div class="side-panel">
             <div class="list-header" style="display: flex; justify-content: space-between; align-items: center;">
                 <span>Up Next</span>
+                <span id="connection-status"
+                    style="font-size: 0.8rem; border: 1px solid var(--display-line); padding: 4px 8px; border-radius: 4px; display: flex; align-items: center; gap: 5px;">
+                    <span
+                        style="display: block; width: 6px; height: 6px; background-color: var(--success-color); border-radius: 50%; box-shadow: 0 0 5px var(--success-color);"></span>
+                    Live Updates
+                </span>
             </div>
-            <div id="upcoming"></div>
-            <small id="connection" role="status">Connecting…</small>
-            <div style="margin-top: auto; text-align: center; color: var(--display-muted); opacity: 0.75;">
+
+            <div id="upcoming-list">
+                <div class="next-item" style="justify-content: center; opacity: 0.7;">
+                    <span style="font-size: 1.5rem; color: var(--display-muted);">Loading live queue...</span>
+                </div>
+            </div>
+
+            <div style="margin-top: auto; text-align: center; color: var(--display-muted); opacity: 0.85;">
+                <img src="assets/img/logo.png" alt="DigiToken Logo" style="height: 44px; width: 44px; object-fit: contain; margin: 0 auto 8px; display: block;">
                 <p>DigiToken System</p>
                 <div id="clock" style="font-size: 1.5rem; margin-top: 10px;">12:00 PM</div>
             </div>
         </div>
     </div>
 
-    <script src="assets/js/live-queue.js"></script>
     <script>
-        watchQueue(tokens => {
-            const serving = tokens.filter(ticket => ticket.status === 'serving');
-            const panel = document.querySelector('.main-panel');
-            panel.querySelectorAll('.service-call').forEach(row => row.remove());
-            document.querySelector('.huge-token').textContent = serving[0]?.id || '—';
-            document.querySelector('.counter-info').textContent = serving.length ? 'Counter ' + (serving[0].counter || 1) : 'Counters idle';
-            for (const ticket of serving.slice(1)) {
-                const row = document.createElement('div');
-                row.className = 'service-call next-item';
-                row.textContent = ticket.id + ' → Counter ' + ticket.counter;
-                panel.append(row);
-            }
-            const list = document.querySelector('#upcoming');
-            const waiting = tokens.filter(ticket => ticket.status === 'waiting');
-            list.textContent = waiting.length ? '' : 'No tickets waiting';
-            for (const ticket of waiting.slice(0, 3)) {
-                const row = document.createElement('div');
-                row.className = 'next-item';
-                row.textContent = ticket.id;
-                list.append(row);
-            }
-        });
-
-        // Simple Clock
-        setInterval(() => {
+        // Digital Clock
+        function updateClock() {
             const now = new Date();
             document.getElementById('clock').innerText = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        }, 1000);
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        let lastServingId = null;
+        const AVG_SERVICE_MINUTES = 5; // keep in sync with assets/js/admin/queue.js
+
+        // Subtle pleasant audio chime using Web Audio API
+        function playChime() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                if (ctx.state === 'suspended') ctx.resume();
+
+                const now = ctx.currentTime;
+                const osc1 = ctx.createOscillator();
+                const osc2 = ctx.createOscillator();
+                const gain = ctx.createGain();
+
+                osc1.type = 'sine';
+                osc1.frequency.setValueAtTime(587.33, now); // D5
+                osc1.frequency.exponentialRampToValueAtTime(880, now + 0.15); // A5
+
+                osc2.type = 'triangle';
+                osc2.frequency.setValueAtTime(880, now + 0.15);
+                osc2.frequency.exponentialRampToValueAtTime(1174.66, now + 0.35); // D6
+
+                gain.gain.setValueAtTime(0.01, now);
+                gain.gain.linearRampToValueAtTime(0.2, now + 0.05);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+
+                osc1.connect(gain);
+                osc2.connect(gain);
+                gain.connect(ctx.destination);
+
+                osc1.start(now);
+                osc2.start(now + 0.15);
+                osc1.stop(now + 0.9);
+                osc2.stop(now + 0.9);
+            } catch (e) {
+                // Audio autoplay policy may prevent playback before user gesture
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, c => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[c]));
+        }
+
+        function renderDisplay(tokens, estimates = {}) {
+            if (!Array.isArray(tokens)) return;
+
+            const serving = tokens.filter(t => t.status === 'serving');
+            const tokenEl = document.getElementById('now-serving-token');
+            const counterEl = document.getElementById('now-serving-counter');
+            document.querySelectorAll('.service-call').forEach(row => row.remove());
+
+            if (serving.length) {
+                if (lastServingId && lastServingId !== serving[0].id) {
+                    playChime();
+                    tokenEl.style.animation = 'none';
+                    tokenEl.offsetHeight; // trigger reflow
+                    tokenEl.style.animation = 'pulse 1s 3';
+                }
+                lastServingId = serving[0].id;
+                tokenEl.innerText = serving[0].id;
+                counterEl.innerText = `Counter ${serving[0].counter || 1}`;
+                for (const ticket of serving.slice(1)) {
+                    const row = document.createElement('div');
+                    row.className = 'service-call next-item';
+                    row.textContent = `${ticket.id} → Counter ${ticket.counter || 1}`;
+                    document.querySelector('.main-panel').append(row);
+                }
+            } else {
+                lastServingId = null;
+                tokenEl.innerText = '--';
+                counterEl.innerText = 'Please Wait';
+            }
+
+            const waiting = tokens.filter(t => t.status === 'waiting');
+            const upcomingList = document.getElementById('upcoming-list');
+
+            if (waiting.length === 0) {
+                upcomingList.innerHTML = `
+                    <div class="next-item" style="justify-content: center; padding: 40px 0; border-bottom: none;">
+                        <span style="font-size: 1.6rem; color: var(--display-muted); opacity: 0.6;">No tokens waiting</span>
+                    </div>`;
+                return;
+            }
+
+            upcomingList.innerHTML = waiting.slice(0, 4).map((t, idx) => {
+                const range = estimates[t.id];
+                const waitEstimate = range ? `~${range[0]}-${range[1]} mins` : `~${(idx + 1) * AVG_SERVICE_MINUTES} mins`;
+                return `
+                    <div class="next-item">
+                        <span>${escapeHtml(t.id)}</span>
+                        <div style="text-align: right;">
+                            <span style="font-size: 1.4rem; color: var(--display-muted); display: block;">Waiting</span>
+                            <span style="font-size: 0.85rem; color: var(--display-accent);">${waitEstimate}</span>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        async function loadQueue() {
+            try {
+                const res = await fetch('/api/queue');
+                if (res.ok) {
+                    const data = await res.json();
+                    renderDisplay(data.tokens, data.estimates);
+                }
+            } catch (err) {
+                console.warn('Queue API temporarily unavailable, retrying...');
+            }
+        }
+
+        function initLiveUpdates() {
+            if (typeof EventSource === 'undefined') return;
+
+            const events = new EventSource('/api/events');
+            const statusEl = document.getElementById('connection-status');
+
+            events.addEventListener('queue-updated', (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    renderDisplay(data.tokens, data.estimates);
+                } catch (e) {}
+            });
+
+            events.onopen = () => {
+                if (statusEl) {
+                    statusEl.innerHTML = '<span style="display: block; width: 6px; height: 6px; background-color: var(--success-color); border-radius: 50%; box-shadow: 0 0 5px var(--success-color);"></span> Live Updates';
+                }
+            };
+
+            events.onerror = () => {
+                if (statusEl) {
+                    statusEl.innerHTML = '<span style="display: block; width: 6px; height: 6px; background-color: var(--display-muted); border-radius: 50%;"></span> Reconnecting...';
+                }
+            };
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadQueue();
+            initLiveUpdates();
+            // Unlock Web Audio on any click
+            document.body.addEventListener('click', () => playChime(), { once: true });
+        });
     </script>
 </body>
 

@@ -2,6 +2,7 @@ const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const db = require('./db');
 
 const PORT = Number(process.env.PORT) || 3000;
 const ROOT = __dirname;
@@ -11,7 +12,6 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT_MAX = 60;
 const rateLimitStore = new Map();
-const STORE_PATH = process.env.STORE_PATH || path.join(ROOT, 'data', 'store.json');
 const clients = new Set();
 
 const MIME_TYPES = {
@@ -20,32 +20,185 @@ const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
-  '.png': 'image/png'
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon'
 };
 
 /**
- * Reads and parses the JSON data store from disk.
- * @returns {Promise<Object>} The parsed store containing `tokens` and `notifications` arrays.
- * @throws {Error} If the file cannot be read/parsed or has an invalid structure.
+ * Maps a database token row to the camelCase shape the API returns.
+ * @param {Object} row - Raw row from the tokens table.
+ * @returns {Object} Token object in the same shape the front-end expects.
  */
-async function readStore() {
-  const raw = await fs.readFile(STORE_PATH, 'utf8');
-  const store = JSON.parse(raw);
-  if (!store || !Array.isArray(store.tokens) || !Array.isArray(store.notifications)) {
-    throw new Error('store has an invalid structure');
-  }
-  return store;
+function rowToToken(row) {
+  if (!row) return null;
+  const metadata = row.metadata && typeof row.metadata === 'object' ? row.metadata : {};
+  return {
+    ...metadata,
+    id: row.id,
+    type: row.type,
+    service: row.service,
+    status: row.status,
+    counter: row.counter === null || row.counter === undefined ? null : Number(row.counter),
+    time: row.time,
+    createdAt: row.created_at
+  };
 }
 
 /**
- * Persists the store to disk atomically by writing to a temp file and renaming it over the store path.
- * @param {Object} store - The store object to serialize and save.
+ * Maps a database notification row to the camelCase shape the API returns.
+ * @param {Object} row - Raw row from the notifications table.
+ * @returns {Object} Notification object in the same shape the front-end expects.
+ */
+function rowToNotification(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    tokenId: row.token_id ?? null,
+    channel: row.channel,
+    message: row.message,
+    status: row.status,
+    createdAt: row.created_at
+  };
+}
+
+/**
+ * Maps a database customer_locations row to the camelCase shape the API returns.
+ * @param {Object} row - Raw row from the customer_locations table.
+ * @returns {Object} Location object in the same shape the front-end expects.
+ */
+function rowToLocation(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    tokenId: row.token_id,
+    address: row.address,
+    lat: row.lat ?? null,
+    lng: row.lng ?? null,
+    geocodeStatus: row.geocode_status,
+    locationToken: row.location_token ?? null,
+    liveLat: row.live_lat ?? null,
+    liveLng: row.live_lng ?? null,
+    liveReportedAt: row.live_reported_at ?? null,
+    createdAt: row.created_at
+  };
+}
+
+/**
+ * Reads the full queue and notification history from PostgreSQL.
+ * Maintains the same `{ tokens, notifications }` shape as the old JSON store
+ * so the rest of the server code is unchanged.
+ * @returns {Promise<{tokens: Array, notifications: Array}>}
+ */
+async function readStore() {
+  const tokens = await db.query(
+    'SELECT id, type, service, status, counter, time, created_at, metadata FROM tokens ORDER BY created_at ASC'
+  );
+  const notifications = await db.query(
+    'SELECT id, token_id, channel, message, status, created_at FROM notifications ORDER BY created_at DESC LIMIT 100'
+  );
+  const state = await db.queryOne('SELECT value FROM app_state WHERE key = $1', ['queue']);
+  return {
+    tokens: tokens.map(rowToToken),
+    notifications: notifications.map(rowToNotification),
+    ...(state?.value || {})
+  };
+}
+
+/**
+ * Persists the in-memory store back to PostgreSQL.
+ * Uses upserts so that tokens/notifications created during this request lifecycle
+ * are saved, and status changes on existing tokens are reflected.
+ * Returns a resolved Promise to maintain the same async interface as before.
+ * @param {Object} store - The store object with { tokens, notifications } arrays.
  * @returns {Promise<void>}
  */
 async function writeStore(store) {
-  const tempPath = `${STORE_PATH}.${process.pid}.tmp`;
-  await fs.writeFile(tempPath, `${JSON.stringify(store, null, 2)}\n`, { mode: 0o600 });
-  await fs.rename(tempPath, STORE_PATH);
+  await db.transaction(async (client) => {
+    for (const t of store.tokens) {
+      const metadata = { ...t };
+      for (const key of ['id', 'type', 'service', 'status', 'counter', 'time', 'createdAt']) {
+        delete metadata[key];
+      }
+      await client.query(
+        `INSERT INTO tokens (id, type, service, status, counter, time, created_at, metadata)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         ON CONFLICT (id) DO UPDATE SET
+           type = EXCLUDED.type,
+           service = EXCLUDED.service,
+           status  = EXCLUDED.status,
+           counter = EXCLUDED.counter,
+           time = EXCLUDED.time,
+           created_at = EXCLUDED.created_at,
+           metadata = EXCLUDED.metadata`,
+        [t.id, t.type, t.service, t.status, t.counter ?? null, t.time ?? null, t.createdAt ?? new Date().toISOString(), JSON.stringify(metadata)]
+      );
+    }
+    for (const n of store.notifications) {
+      await client.query(
+        `INSERT INTO notifications (id, token_id, channel, message, status, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT (id) DO NOTHING`,
+        [n.id, n.tokenId ?? null, n.channel, n.message, n.status, n.createdAt ?? new Date().toISOString()]
+      );
+    }
+    const state = {
+      counters: store.counters || [{ id: 1, services: ['*'] }],
+      ticketRequests: store.ticketRequests || {},
+      ownerHashes: store.ownerHashes || {}
+    };
+    await client.query(
+      `INSERT INTO app_state (key, value) VALUES ('queue', $1::jsonb)
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+      [JSON.stringify(state)]
+    );
+  });
+}
+
+/**
+ * Reads all customer location records from the JSON fallback store
+ * (data/store.json, under the "customer_locations" key).
+ * Returns an empty array when the key or the file is absent.
+ * @returns {Promise<Array<Object>>} Array of snake_case location records.
+ */
+async function readLocationStore() {
+  try {
+    const raw = await fs.readFile(path.join(ROOT, 'data/store.json'), 'utf8');
+    const store = JSON.parse(raw);
+    return Array.isArray(store.customer_locations) ? store.customer_locations : [];
+  } catch (err) {
+    if (err.code === 'ENOENT') return [];
+    throw err;
+  }
+}
+
+/**
+ * Writes the customer_locations array back into the JSON fallback store
+ * without clobbering other keys in data/store.json.
+ * @param {Array<Object>} locations - Location records using the PostgreSQL
+ *   snake_case field names (id, token_id, address, lat, lng, geocode_status,
+ *   location_token, live_lat, live_lng, live_reported_at, created_at).
+ * @returns {Promise<void>}
+ */
+async function writeLocationStore(locations) {
+  const storePath = path.join(ROOT, 'data/store.json');
+  let store = {};
+  try {
+    const raw = await fs.readFile(storePath, 'utf8');
+    store = JSON.parse(raw);
+    if (!store || typeof store !== 'object' || Array.isArray(store)) {
+      store = {};
+    }
+  } catch (err) {
+    if (err.code !== 'ENOENT') throw err;
+  }
+  store.customer_locations = Array.isArray(locations) ? locations : [];
+  await fs.mkdir(path.join(ROOT, 'data'), { recursive: true });
+  await fs.writeFile(storePath, JSON.stringify(store, null, 2), 'utf8');
 }
 
 /**
@@ -57,11 +210,34 @@ async function writeStore(store) {
 function sendJson(response, status, payload) {
   response.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'no-referrer'
   });
   response.end(JSON.stringify(payload));
+}
+
+/**
+ * Prunes expired entries from rateLimitStore to prevent unbounded memory growth.
+ * @param {number} [now=Date.now()] - Current timestamp.
+ */
+function pruneRateLimitStore(now = Date.now()) {
+  for (const [key, entry] of rateLimitStore.entries()) {
+    if (now - entry.startedAt >= RATE_LIMIT_WINDOW_MS) {
+      rateLimitStore.delete(key);
+    }
+  }
+}
+
+const RATE_LIMIT_PRUNE_INTERVAL_MS = 60 * 1000;
+const rateLimitPruneTimer = setInterval(() => {
+  pruneRateLimitStore();
+}, RATE_LIMIT_PRUNE_INTERVAL_MS);
+if (rateLimitPruneTimer.unref) {
+  rateLimitPruneTimer.unref();
 }
 
 /**
@@ -72,6 +248,12 @@ function sendJson(response, status, payload) {
  */
 function rateLimit(request, response) {
   const now = Date.now();
+
+  // Sliding window inline cleanup if store grows between timer intervals
+  if (rateLimitStore.size > 1000) {
+    pruneRateLimitStore(now);
+  }
+
   const key = request.socket.remoteAddress || 'unknown';
   const current = rateLimitStore.get(key);
 
@@ -126,7 +308,16 @@ function verifyJwt(token) {
 
   const [header, body, signature] = parts;
   const expected = crypto.createHmac('sha256', JWT_SECRET).update(`${header}.${body}`).digest('base64url');
-  if (signature.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return null;
+
+  const signatureBuffer = Buffer.from(signature);
+  const expectedBuffer = Buffer.from(expected);
+  if (signatureBuffer.byteLength !== expectedBuffer.byteLength) return null;
+
+  try {
+    if (!crypto.timingSafeEqual(signatureBuffer, expectedBuffer)) return null;
+  } catch {
+    return null;
+  }
 
   try {
     const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
@@ -157,18 +348,60 @@ function requireRole(request, response, role) {
 
 /**
  * Sends a server-sent event with the given name and JSON payload to all connected SSE clients.
+ * Safely handles disconnected, closed, or errored clients by removing them from the clients Set immediately.
  * @param {string} event - The SSE event name.
  * @param {*} payload - The value to serialize as JSON in the event data.
  */
 function broadcast(event, payload) {
   const message = `event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`;
-  clients.forEach(client => client.write(message));
+  for (const client of clients) {
+    try {
+      if (client.destroyed || client.writableEnded) {
+        clients.delete(client);
+        continue;
+      }
+      client.write(message, (err) => {
+        if (err) {
+          clients.delete(client);
+        }
+      });
+    } catch {
+      clients.delete(client);
+    }
+  }
+}
+
+/**
+ * Sends a periodic SSE keep-alive comment (": ping\n\n") to all connected clients, pruning dead sockets.
+ */
+function sendKeepAlive() {
+  for (const client of clients) {
+    try {
+      if (client.destroyed || client.writableEnded) {
+        clients.delete(client);
+        continue;
+      }
+      client.write(': ping\n\n', (err) => {
+        if (err) {
+          clients.delete(client);
+        }
+      });
+    } catch {
+      clients.delete(client);
+    }
+  }
+}
+
+const SSE_PING_INTERVAL_MS = 15 * 1000;
+const ssePingTimer = setInterval(sendKeepAlive, SSE_PING_INTERVAL_MS);
+if (ssePingTimer.unref) {
+  ssePingTimer.unref();
 }
 
 const MAX_BODY_SIZE = 64 * 1024;
 const TOKEN_TYPES = new Set(['walkin', 'online']);
 const NOTIFICATION_CHANNELS = new Set(['browser', 'email', 'sms']);
-const TOKEN_STATUSES = new Set(['waiting', 'serving', 'completed', 'no-show']);
+const TOKEN_STATUSES = new Set(['waiting', 'serving', 'completed', 'no-show', 'cancelled']);
 
 /**
  * Reads and parses a JSON request body, enforcing a maximum size.
@@ -258,19 +491,20 @@ function notificationFrom(tokenId, message, channel = 'browser') {
 }
 
 /**
- * Creates a notification, prepends it to the store (capped at 100 entries), persists the store,
- * and broadcasts the new notification to connected SSE clients.
- * @param {Object} store - The data store containing the notifications array.
- * @param {string|null} tokenId - The id of the token the notification relates to, if any.
+ * Creates a notification, inserts it into PostgreSQL, and broadcasts it to SSE clients.
+ * @param {Object} store - The current in-memory store (used only for the broadcast payload).
+ * @param {string|null} tokenId - The token id the notification relates to.
  * @param {string} message - The notification message text.
- * @param {string} [channel] - The delivery channel for the notification.
+ * @param {string} [channel] - The delivery channel.
  * @returns {Promise<Object>} The created notification.
  */
 async function createNotification(store, tokenId, message, channel) {
   const notification = notificationFrom(tokenId, message, channel);
-  store.notifications.unshift(notification);
-  store.notifications = store.notifications.slice(0, 100);
-  await writeStore(store);
+  await db.query(
+    `INSERT INTO notifications (id, token_id, channel, message, status, created_at)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    [notification.id, notification.tokenId, notification.channel, notification.message, notification.status, notification.createdAt]
+  );
   broadcast('notification', notification);
   return notification;
 }
@@ -303,6 +537,16 @@ function getNextTokenSequence(tokens, prefix) {
  * @returns {Promise<void>}
  */
 async function handleApi(request, response, pathname) {
+  if (request.method === 'OPTIONS') {
+    response.writeHead(204, {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+      'Access-Control-Max-Age': '86400'
+    });
+    return response.end();
+  }
+
   if (!rateLimit(request, response)) return;
   const mutating = request.method === 'POST' || request.method === 'PATCH';
   const body = mutating ? await readBody(request) : null;
@@ -426,8 +670,6 @@ function ownsTicket(store, id, key) {
 }
 
 async function routeApi(request, response, pathname, body) {
-  const store = await readStore();
-
   if (request.method === 'POST' && pathname === '/api/auth/login') {
     if (!JWT_SECRET || !ADMIN_USERNAME || !ADMIN_PASSWORD) {
       return sendJson(response, 503, { error: 'authentication is not configured' });
@@ -449,18 +691,21 @@ async function routeApi(request, response, pathname, body) {
 
   if (request.method === 'GET' && pathname === '/api/ready') {
     try {
-      await readStore();
+      await db.ping();
       return sendJson(response, 200, { ready: true });
     } catch {
       return sendJson(response, 503, { ready: false });
     }
   }
 
+  const store = await readStore();
+
   if (request.method === 'GET' && pathname === '/api/queue') {
     return sendJson(response, 200, queueSnapshot(store));
   }
 
   if (request.method === 'GET' && pathname === '/api/notifications') {
+    const store = await readStore();
     return sendJson(response, 200, { notifications: store.notifications });
   }
 
@@ -473,7 +718,10 @@ async function routeApi(request, response, pathname, body) {
     response.write('retry: 5000\n\n');
     clients.add(response);
     response.write(`event: queue-updated\ndata: ${JSON.stringify(queueSnapshot(store))}\n\n`);
-    request.on('close', () => clients.delete(response));
+    const cleanup = () => clients.delete(response);
+    request.on('close', cleanup);
+    response.on('close', cleanup);
+    response.on('error', cleanup);
     return;
   }
 
@@ -492,13 +740,23 @@ async function routeApi(request, response, pathname, body) {
       if (problem) return sendJson(response, problem.status, { error: problem.message });
     }
     const prefix = body.type === 'walkin' ? 'W' : 'A';
-    const sequence = getNextTokenSequence(store.tokens, prefix);
+
+    // Derive next sequence directly from the DB to avoid race conditions
+    const seqRow = await db.queryOne(
+      `SELECT COALESCE(MAX(CAST(SPLIT_PART(id, '-', 2) AS INTEGER)), 0) + 1 AS next
+       FROM tokens WHERE id ~ $1`,
+      [`^${prefix}-\\d+$`]
+    );
+    const sequence = seqRow ? seqRow.next : 1;
+
     const token = {
       id: `${prefix}-${String(sequence).padStart(3, '0')}`,
       type: body.type === 'walkin' ? 'walkin' : 'online',
       service: body.service.trim(),
       status: 'waiting',
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      counter: null,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      createdAt: new Date().toISOString()
     };
     if (body.appointment) {
       token.appointment = body.appointment;
@@ -513,8 +771,11 @@ async function routeApi(request, response, pathname, body) {
       store.ownerHashes[token.id] = crypto.createHash('sha256').update(body.ownerKey).digest('hex');
     }
     store.tokens.push(token);
-    await createNotification(store, token.id, `Token ${token.id} was created (${token.status}).`, body.channel);
+    const notification = notificationFrom(token.id, `Token ${token.id} was created (${token.status}).`, body.channel);
+    store.notifications.unshift(notification);
+    await writeStore(store);
     scheduleAppointments(store.tokens);
+    broadcast('notification', notification);
     broadcast('queue-updated', queueSnapshot(store));
     return sendJson(response, 201, token);
   }
@@ -539,13 +800,13 @@ async function routeApi(request, response, pathname, body) {
       const current = store.tokens.find(item => item.status === 'serving' && (item.counter || 1) === id);
       if (current && !accepts({ services }, current)) return sendJson(response, 409, { error: 'Finish the current ticket before changing these services' });
       store.counters = counters.filter(item => item.id !== id).concat({ id, services });
-      await writeStore(store);
     } else {
       const ticket = store.tokens.find(item => item.status === 'waiting' && accepts(counter, item));
       if (!ticket) return sendJson(response, 409, { error: 'No eligible tickets waiting' });
       startService(store, ticket, id);
       await createNotification(store, ticket.id, ticket.id + ' · Proceed to counter ' + id, 'browser');
     }
+    await writeStore(store);
     broadcast('queue-updated', queueSnapshot(store));
     return sendJson(response, 200, queueSnapshot(store));
   }
@@ -553,8 +814,20 @@ async function routeApi(request, response, pathname, body) {
   const change = pathname.match(/^\/api\/tokens\/([\w-]+)\/(cancel|reschedule)$/);
   if (change && request.method === 'POST') {
     const [, id, action] = change;
-    if (!ownsTicket(store, id, body?.ownerKey)) return sendJson(response, 403, { error: 'Private ticket link required' });
     const ticket = store.tokens.find(item => item.id === id);
+    if (!ticket) return sendJson(response, 404, { error: 'Ticket not found' });
+    const hasPrivateAccess = ownsTicket(store, id, body?.ownerKey);
+    if (action === 'cancel' && ticket.status === 'waiting' && hasPrivateAccess) {
+      ticket.status = 'cancelled';
+      await writeStore(store);
+      await createNotification(store, ticket.id, `Token ${ticket.id} was cancelled.`, 'browser');
+      broadcast('queue-updated', queueSnapshot(store));
+      return sendJson(response, 200, { ok: true, token: ticket });
+    }
+    if (!hasPrivateAccess) return sendJson(response, 403, { error: 'Private ticket link required' });
+    if (action === 'cancel' && ticket.status !== 'scheduled') {
+      return sendJson(response, 400, { error: 'only waiting tokens can be cancelled' });
+    }
     if (ticket.status !== 'scheduled' || ticket.checkedInAt) return sendJson(response, 409, { error: 'Only appointments before check-in can be changed.' });
     if (action === 'cancel') ticket.status = 'cancelled';
     else {
@@ -593,9 +866,9 @@ async function routeApi(request, response, pathname, body) {
     const validationError = validateStatusInput(body);
     if (validationError) return sendJson(response, 400, { error: validationError });
 
-    const token = store.tokens.find(item => item.id === decodeURIComponent(statusMatch[1]));
+    const tokenId = decodeURIComponent(statusMatch[1]);
+    const token = store.tokens.find(item => item.id === tokenId);
     if (!token) return sendJson(response, 404, { error: 'token not found' });
-
     if (token.status === 'scheduled') return sendJson(response, 409, { error: 'This appointment is scheduled for later' });
     if (body.status === 'no-show' && token.status !== 'serving') {
       return sendJson(response, 409, { error: 'Ticket is no longer being served' });
@@ -611,6 +884,7 @@ async function routeApi(request, response, pathname, body) {
       if (body.status === 'completed' && token.status === 'serving') token.completedAt = new Date().toISOString();
       token.status = body.status;
     }
+    await writeStore(store);
 
     const message = body.status === 'serving'
       ? `Your token ${token.id} is now being served.`
@@ -620,11 +894,30 @@ async function routeApi(request, response, pathname, body) {
     return sendJson(response, 200, token);
   }
 
+  const cancelMatch = pathname.match(/^\/api\/tokens\/([^/]+)\/cancel$/);
+  if ((request.method === 'POST' || request.method === 'PATCH') && cancelMatch) {
+    if (request.method === 'PATCH' && !requireRole(request, response, 'admin')) return;
+    const tokenId = decodeURIComponent(cancelMatch[1]);
+    const token = store.tokens.find(item => item.id === tokenId);
+    if (!token) return sendJson(response, 404, { error: 'token not found' });
+    if (request.method === 'POST' && !ownsTicket(store, tokenId, body?.ownerKey)) {
+      return sendJson(response, 403, { error: 'Private ticket link required' });
+    }
+    if (token.status !== 'waiting') {
+      return sendJson(response, 400, { error: 'only waiting tokens can be cancelled' });
+    }
+    token.status = 'cancelled';
+    await writeStore(store);
+    await createNotification(store, token.id, `Token ${token.id} was cancelled.`, 'browser');
+    broadcast('queue-updated', queueSnapshot(store));
+    return sendJson(response, 200, { ok: true, token });
+  }
+
   if (request.method === 'POST' && pathname === '/api/notifications') {
     if (!requireRole(request, response, 'admin')) return;
     const validationError = validateNotificationInput(body);
     if (validationError) return sendJson(response, 400, { error: validationError });
-    const notification = await createNotification(store, body.tokenId || null, body.message.trim(), body.channel);
+    const notification = await createNotification(null, body.tokenId || null, body.message.trim(), body.channel);
     return sendJson(response, 201, notification);
   }
 
@@ -632,25 +925,145 @@ async function routeApi(request, response, pathname, body) {
 }
 
 /**
- * Serves a static file from the project root, defaulting to index.html, with a path traversal guard.
+ * Serves approved static public files with strict path traversal and jail restrictions.
+ * Only allows serving approved public files (HTML, CSS, client JS in assets/, images in assets/).
+ * Explicitly forbids access to 'server.js', 'package.json', 'package-lock.json', any file in 'data/',
+ * any '.env' file, and hidden files like '.git' or '.claude'. Returns HTTP 403 for forbidden files.
  * @param {http.ServerResponse} response - The HTTP response to write to.
  * @param {string} pathname - The request's URL pathname identifying the file to serve.
  * @returns {Promise<void>}
  */
 async function serveStatic(response, pathname) {
-  const requestedPath = pathname === '/' ? '/index.html' : pathname;
-  if (!/^\/[\w-]+\.html$/.test(requestedPath) && !/^\/assets\/[\w./-]+\.(css|js|png|svg|jpg|webp)$/.test(requestedPath)) {
-    return sendJson(response, 404, { error: 'File not found' });
+  let decodedPath;
+  try {
+    decodedPath = decodeURIComponent(pathname);
+  } catch {
+    return sendJson(response, 400, { error: 'invalid pathname' });
   }
+
+  if (decodedPath.includes('\0')) {
+    return sendJson(response, 400, { error: 'invalid pathname' });
+  }
+
+  // Normalize slashes and strip query/hash if present
+  decodedPath = decodedPath.replace(/\\/g, '/');
+  const cleanPath = decodedPath.split('?')[0].split('#')[0];
+
+  const requestedPath = (!cleanPath || cleanPath === '/')
+    ? '/index.html'
+    : (cleanPath === '/favicon.ico' ? '/assets/img/favicon.ico' : cleanPath);
   const filePath = path.resolve(ROOT, `.${requestedPath}`);
-  if (!filePath.startsWith(ROOT + path.sep)) return sendJson(response, 403, { error: 'forbidden' });
+
+  // Path traversal guard: must stay strictly inside ROOT
+  if (!filePath.startsWith(ROOT + path.sep)) {
+    return sendJson(response, 403, { error: 'forbidden' });
+  }
+
+  const relativePath = path.relative(ROOT, filePath);
+  if (relativePath.startsWith('..') || path.isAbsolute(relativePath)) {
+    return sendJson(response, 403, { error: 'forbidden' });
+  }
+
+  const normalizedRel = relativePath.split(path.sep).join('/');
+  const lowerRel = normalizedRel.toLowerCase();
+  const segments = normalizedRel.split('/');
+
+  // Explicitly forbid hidden files and hidden directories (e.g. .git, .claude, .env)
+  if (segments.some(seg => seg.startsWith('.'))) {
+    return sendJson(response, 403, { error: 'forbidden' });
+  }
+
+  // Explicitly forbid sensitive files and directories
+  if (
+    lowerRel === 'server.js' ||
+    lowerRel === 'server.test.js' ||
+    lowerRel === 'package.json' ||
+    lowerRel === 'package-lock.json' ||
+    lowerRel === 'data' ||
+    lowerRel.startsWith('data/') ||
+    lowerRel === '.env' ||
+    lowerRel.startsWith('.env') ||
+    lowerRel.includes('/.env')
+  ) {
+    return sendJson(response, 403, { error: 'forbidden' });
+  }
+
+  // Only allow serving approved public files:
+  // - HTML (.html)
+  // - CSS (.css)
+  // - Client JS in assets/ (assets/**/*.js)
+  // - Images in assets/ (assets/**/*.{png,jpg,jpeg,gif,svg,webp,ico})
+  const ext = path.extname(filePath).toLowerCase();
+  const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp', '.ico']);
+
+  const isHtml = ext === '.html';
+  const isCss = ext === '.css';
+  const isAssetsClientJs = normalizedRel.startsWith('assets/') && ext === '.js';
+  const isAssetsImage = normalizedRel.startsWith('assets/') && IMAGE_EXTENSIONS.has(ext);
+
+  if (!isHtml && !isCss && !isAssetsClientJs && !isAssetsImage) {
+    return sendJson(response, 403, { error: 'forbidden' });
+  }
 
   try {
+    const stat = await fs.stat(filePath);
+    if (!stat.isFile()) {
+      return sendJson(response, 403, { error: 'forbidden' });
+    }
     const content = await fs.readFile(filePath);
-    response.writeHead(200, { 'Content-Type': MIME_TYPES[path.extname(filePath)] || 'application/octet-stream' });
+    response.writeHead(200, {
+      'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+      'X-Content-Type-Options': 'nosniff'
+    });
     response.end(content);
   } catch {
     sendJson(response, 404, { error: 'file not found' });
+  }
+}
+
+/**
+ * Create the customer_locations table and its indexes if absent.
+ * Mirrors the DDL in data/schema.sql. Called once at startup;
+ * errors are logged but do not stop the server from starting (Req 6.4).
+ */
+async function initDb() {
+  try {
+    await db.query(`ALTER TABLE tokens ADD COLUMN IF NOT EXISTS metadata JSONB NOT NULL DEFAULT '{}'::jsonb`);
+    await db.query(`ALTER TABLE tokens DROP CONSTRAINT IF EXISTS tokens_status_check`);
+    await db.query(`
+      ALTER TABLE tokens ADD CONSTRAINT tokens_status_check
+      CHECK (status IN ('waiting', 'serving', 'completed', 'no-show', 'cancelled', 'scheduled'))
+    `);
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS app_state (
+        key TEXT PRIMARY KEY,
+        value JSONB NOT NULL DEFAULT '{}'::jsonb
+      )
+    `);
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS customer_locations (
+        id               TEXT        PRIMARY KEY DEFAULT gen_random_uuid()::text,
+        token_id         TEXT        NOT NULL REFERENCES tokens(id) ON DELETE CASCADE,
+        address          TEXT        NOT NULL DEFAULT '',
+        lat              DOUBLE PRECISION,
+        lng              DOUBLE PRECISION,
+        geocode_status   TEXT        NOT NULL DEFAULT 'pending'
+                                   CHECK (geocode_status IN ('pending','ok','failed','error')),
+        location_token   TEXT        UNIQUE,
+        live_lat         DOUBLE PRECISION,
+        live_lng         DOUBLE PRECISION,
+        live_reported_at TIMESTAMPTZ,
+        created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+    await db.query(`
+      CREATE INDEX IF NOT EXISTS idx_cust_loc_token_id ON customer_locations (token_id)
+    `);
+    await db.query(`
+      CREATE INDEX IF NOT EXISTS idx_cust_loc_loc_token ON customer_locations (location_token)
+    `);
+  } catch (err) {
+    console.error('[initDb] schema setup failed:', err.message);
   }
 }
 
@@ -669,10 +1082,14 @@ const server = http.createServer(async (request, response) => {
 });
 
 if (require.main === module) {
-  pendingWrite = activateAppointments().catch(console.error);
-  server.listen(PORT, () => {
-    console.log(`DigiToken running at http://localhost:${PORT}`);
-  });
+  initDb()
+    .then(() => activateAppointments())
+    .catch(error => console.error('[startup] database initialization failed:', error))
+    .finally(() => {
+      server.listen(PORT, () => {
+        console.log(`DigiToken running at http://localhost:${PORT}`);
+      });
+    });
 }
 
 module.exports = {
@@ -680,5 +1097,32 @@ module.exports = {
   getNextTokenSequence,
   validateTokenInput,
   validateStatusInput,
-  validateNotificationInput
+  validateNotificationInput,
+  serveStatic,
+  verifyJwt,
+  createJwt,
+  rateLimit,
+  pruneRateLimitStore,
+  rateLimitStore,
+  RATE_LIMIT_WINDOW_MS,
+  RATE_LIMIT_MAX,
+  readStore,
+  writeStore,
+  readLocationStore,
+  writeLocationStore,
+  rowToToken,
+  rowToNotification,
+  rowToLocation,
+  broadcast,
+  clients,
+  sendKeepAlive,
+  SSE_PING_INTERVAL_MS,
+  ssePingTimer,
+  notificationFrom,
+  createNotification,
+  handleApi,
+  sendJson,
+  readBody,
+  initDb,
+  server
 };

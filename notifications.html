@@ -5,9 +5,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DigiToken - Notifications</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/style.css">
     <link rel="stylesheet" href="assets/css/dashboard.css">
+    <link rel="icon" href="assets/img/favicon.png" type="image/png">
+    <link rel="icon" href="assets/img/favicon.ico" sizes="any">
     <style>
         .filter-bar {
             display: flex;
@@ -63,120 +65,218 @@
 
 <body class="dashboard-page">
     <nav class="navbar">
-        <a href="dashboard.html" class="nav-brand" data-back>
-            <span style="font-size: 1.2rem;">←</span> Back
+        <a href="dashboard.html" class="nav-brand" data-back style="font-size: 1.125rem;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 12H5"></path>
+                <path d="M12 19l-7-7 7-7"></path>
+            </svg>
+            <span>Alerts</span>
         </a>
-        <div style="font-weight: 600;">Notification History</div>
-        <button id="theme-toggle" class="theme-toggle"></button>
+        <button id="theme-toggle" class="theme-toggle" role="switch" aria-checked="false" aria-label="Toggle theme"></button>
     </nav>
 
-    <div class="container" style="padding-top: 80px;">
+    <div class="container" style="padding-top: 84px;">
 
-        <div class="card space-y-4">
+        <div class="card space-y-4" style="border-radius: 20px;">
             <!-- Filters -->
-            <div class="filter-bar">
-                <input type="text" placeholder="Search Token (e.g., A-14)" class="input-field"
-                    style="max-width: 200px;">
-                <select class="input-field" style="max-width: 150px;">
+            <div class="filter-bar" style="flex-wrap: wrap;">
+                <input id="notif-search" type="search" placeholder="Search token or message" class="input-field"
+                    style="flex: 2; min-width: 180px;">
+                <select id="notif-channel" class="input-field" style="flex: 1; min-width: 130px;">
                     <option value="all">All Channels</option>
+                    <option value="browser">Browser</option>
                     <option value="email">Email</option>
                     <option value="whatsapp">WhatsApp</option>
+                    <option value="sms">SMS</option>
                 </select>
-                <select class="input-field" style="max-width: 150px;">
+                <select id="notif-status" class="input-field" style="flex: 1; min-width: 120px;">
                     <option value="all">All Status</option>
                     <option value="delivered">Delivered</option>
+                    <option value="pending">Pending</option>
                     <option value="failed">Failed</option>
                 </select>
             </div>
 
             <!-- Header -->
             <div
-                style="background: var(--bg-color); padding: 10px 15px; border-radius: 8px; font-weight: 600; font-size: 0.8rem; color: var(--text-muted); display: grid; grid-template-columns: 1fr 2fr 1fr auto; gap: 10px;">
+                style="background: var(--md-sys-color-surface-container); padding: 10px 14px; border-radius: 12px; font-weight: 500; font-size: 0.8rem; color: var(--md-sys-color-on-surface-variant); display: grid; grid-template-columns: 1fr 2fr 1fr auto; gap: 10px;">
                 <div>Token</div>
-                <div>Channel & Message</div>
-                <div>Date</div>
+                <div>Channel &amp; Message</div>
+                <div>Time</div>
                 <div>Status</div>
             </div>
 
-            <!-- List -->
-            <div class="notif-list">
-                <div class="notif-row">
-                    <div style="font-weight: 700;">A-14</div>
-                    <div>
-                        <div style="display: flex; align-items: center; gap: 5px;">
-                            <span>📧 Email</span>
-                        </div>
-                        <div style="font-size: 0.8rem; color: var(--text-muted);">Your token A-14 is now serving.</div>
-                    </div>
-                    <div style="color: var(--text-muted); font-size: 0.85rem;">Today, 10:01 AM</div>
-                    <div>
-                        <span
-                            style="background: rgba(3, 152, 85, 0.1); color: var(--success-color); padding: 4px 8px; border-radius: 12px; font-size: 0.75rem;">Delivered</span>
-                    </div>
-                </div>
-
-                <div class="notif-row">
-                    <div style="font-weight: 700;">W-005</div>
-                    <div>
-                        <div style="display: flex; align-items: center; gap: 5px;">
-                            <span>📱 WhatsApp</span>
-                        </div>
-                        <div style="font-size: 0.8rem; color: var(--text-muted);">Token W-005 generated successfully.
-                        </div>
-                    </div>
-                    <div style="color: var(--text-muted); font-size: 0.85rem;">Today, 10:12 AM</div>
-                    <div>
-                        <span
-                            style="background: rgba(3, 152, 85, 0.1); color: var(--success-color); padding: 4px 8px; border-radius: 12px; font-size: 0.75rem;">Delivered</span>
-                    </div>
-                </div>
-
-                <div class="notif-row">
-                    <div style="font-weight: 700;">A-12</div>
-                    <div>
-                        <div style="display: flex; align-items: center; gap: 5px;">
-                            <span>📱 WhatsApp</span>
-                        </div>
-                        <div style="font-size: 0.8rem; color: var(--text-muted);">Your turn is coming up in 5 mins.
-                        </div>
-                    </div>
-                    <div style="color: var(--text-muted); font-size: 0.85rem;">Today, 09:55 AM</div>
-                    <div>
-                        <span
-                            style="background: rgba(220, 38, 38, 0.1); color: var(--error-color); padding: 4px 8px; border-radius: 12px; font-size: 0.75rem;">Failed</span>
-                    </div>
+            <!-- List Container (Dynamic) -->
+            <div class="notif-list" id="notif-list-container">
+                <div style="text-align: center; padding: 40px; color: var(--text-muted);">
+                    Loading notification history...
                 </div>
             </div>
 
-            <div style="text-align: center; margin-top: 10px; font-size: 0.8rem; color: var(--text-muted);">
-                Showing 3 recent notifications
+            <div id="notif-count-text" style="text-align: center; margin-top: 10px; font-size: 0.8rem; color: var(--text-muted);">
+                Showing 0 notifications
             </div>
         </div>
     </div>
 
     <nav class="dashboard-bottom-nav" aria-label="Dashboard navigation">
         <a class="dashboard-nav-item" href="dashboard.html">
-            <span class="dashboard-nav-icon" aria-hidden="true">🏠</span>
+            <span class="dashboard-nav-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                    <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                </svg>
+            </span>
             <span>Home</span>
         </a>
         <a class="dashboard-nav-item active" href="notifications.html" aria-current="page">
-            <span class="dashboard-nav-icon" aria-hidden="true">🔔</span>
+            <span class="dashboard-nav-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                </svg>
+            </span>
             <span>Alerts</span>
         </a>
         <a class="dashboard-nav-item" href="help.html">
-            <span class="dashboard-nav-icon" aria-hidden="true">💡</span>
+            <span class="dashboard-nav-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="16" x2="12" y2="12"></line>
+                    <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                </svg>
+            </span>
             <span>How it works</span>
         </a>
         <a class="dashboard-nav-item" href="profile.html">
-            <span class="dashboard-nav-icon" aria-hidden="true">👤</span>
+            <span class="dashboard-nav-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+            </span>
             <span>Profile</span>
         </a>
     </nav>
 
     <script src="assets/js/main.js"></script>
     <script>
-        // Init theme toggle
-        const profile = JSON.parse(localStorage.getItem('userProfile'));
+        let allNotifications = [];
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, c => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[c]));
+        }
+
+        function formatTime(isoString) {
+            if (!isoString) return 'Recent';
+            try {
+                const date = new Date(isoString);
+                return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            } catch (e) {
+                return 'Recent';
+            }
+        }
+
+        function getChannelIcon(channel) {
+            if (channel === 'email') {
+                return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"></rect><polyline points="22 7 12 13 2 7"></polyline></svg>`;
+            }
+            if (channel === 'whatsapp' || channel === 'sms') {
+                return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>`;
+            }
+            return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>`;
+        }
+
+        function renderNotifications() {
+            const listEl = document.getElementById('notif-list-container');
+            const countEl = document.getElementById('notif-count-text');
+            const query = (document.getElementById('notif-search')?.value || '').toLowerCase().trim();
+            const channel = document.getElementById('notif-channel')?.value || 'all';
+            const status = document.getElementById('notif-status')?.value || 'all';
+
+            if (!listEl) return;
+
+            const filtered = allNotifications.filter(n => {
+                const matchesText = !query ||
+                    (n.tokenId && n.tokenId.toLowerCase().includes(query)) ||
+                    (n.message && n.message.toLowerCase().includes(query));
+                const matchesChannel = channel === 'all' || (n.channel && n.channel.toLowerCase() === channel.toLowerCase());
+                const matchesStatus = status === 'all' || (n.status && n.status.toLowerCase() === status.toLowerCase());
+                return matchesText && matchesChannel && matchesStatus;
+            });
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div style="text-align: center; padding: 40px 20px; color: var(--text-muted);">
+                        <p style="font-size: 0.95rem; margin-bottom: 0;">No notifications found.</p>
+                    </div>`;
+                if (countEl) countEl.innerText = `Showing 0 of ${allNotifications.length} notifications`;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(n => {
+                const isSuccess = n.status === 'delivered';
+                const statusBadgeClass = isSuccess ? 'badge-status-serving' : (n.status === 'failed' ? 'badge-status-noshow' : 'badge-status-waiting');
+
+                return `
+                <div class="notif-row">
+                    <div style="font-weight: 500; color: var(--md-sys-color-primary);">${escapeHtml(n.tokenId || '--')}</div>
+                    <div class="notif-details">
+                        <div style="display: flex; align-items: center; gap: 6px; font-weight: 500; font-size: 0.875rem; color: var(--md-sys-color-on-surface); margin-bottom: 2px;">
+                            ${getChannelIcon(n.channel)}
+                            <span style="text-transform: capitalize;">${escapeHtml(n.channel || 'Browser')}</span>
+                        </div>
+                        <div style="font-size: 0.82rem; color: var(--md-sys-color-on-surface-variant);">${escapeHtml(n.message)}</div>
+                    </div>
+                    <div style="color: var(--md-sys-color-on-surface-variant); font-size: 0.82rem;">${formatTime(n.createdAt)}</div>
+                    <div>
+                        <span class="badge ${statusBadgeClass}" style="text-transform: capitalize;">
+                            ${escapeHtml(n.status || 'delivered')}
+                        </span>
+                    </div>
+                </div>`;
+            }).join('');
+
+            if (countEl) {
+                countEl.innerText = `Showing ${filtered.length} of ${allNotifications.length} notifications`;
+            }
+        }
+
+        async function loadNotifications() {
+            try {
+                const res = await fetch('/api/notifications');
+                if (res.ok) {
+                    const data = await res.json();
+                    allNotifications = data.notifications || [];
+                    renderNotifications();
+                }
+            } catch (e) {
+                console.warn('Unable to load notifications API.');
+            }
+        }
+
+        function initLiveNotifications() {
+            if (typeof EventSource === 'undefined') return;
+            const events = new EventSource('/api/events');
+            events.addEventListener('notification', (event) => {
+                try {
+                    const newNotification = JSON.parse(event.data);
+                    allNotifications.unshift(newNotification);
+                    renderNotifications();
+                } catch (e) {}
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadNotifications();
+            initLiveNotifications();
+
+            document.getElementById('notif-search')?.addEventListener('input', renderNotifications);
+            document.getElementById('notif-channel')?.addEventListener('change', renderNotifications);
+            document.getElementById('notif-status')?.addEventListener('change', renderNotifications);
+        });
     </script>
 </body>
 

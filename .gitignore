@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Environment files and credentials
+.env
+.env.local
+.env.*.local
+
+# Atomic store temp files
+*.tmp*
+data/*.tmp*
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS and Editor metadata
+.DS_Store
+Thumbs.db
+.claude/

@@ -4,72 +4,357 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="DigiToken - Login or create your account">
     <title>DigiToken - Access</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="icon" href="assets/img/favicon.png" type="image/png">
+    <link rel="icon" href="assets/img/favicon.ico" sizes="any">
     <style>
         .auth-container {
-            max-width: 400px;
+            max-width: 420px;
             width: 100%;
-            margin: 80px auto 20px;
+            margin: 84px auto 24px;
+            padding: 0 16px;
         }
 
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+            animation: fadeIn 0.25s cubic-bezier(0.2, 0, 0, 1);
+        }
     </style>
 </head>
 
 <body>
     <nav class="navbar">
-        <a href="index.html" class="nav-brand" data-back>
-            <img src="assets/img/logo.png" alt="DigiToken Logo" style="height: 32px;">
-            <span style="font-weight: 700; font-size: 1.2rem; color: var(--primary-color);">DigiToken</span>
+        <a href="index.html" class="nav-brand" data-back style="font-size: 1.125rem;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 12H5"></path>
+                <path d="M12 19l-7-7 7-7"></path>
+            </svg>
+            <img src="assets/img/logo.png" alt="DigiToken Logo" style="height: 28px; width: 28px; object-fit: contain;">
+            <span>DigiToken</span>
         </a>
-        <button id="theme-toggle" class="theme-toggle">🌙</button>
+        <button id="theme-toggle" class="theme-toggle" role="switch" aria-checked="false" aria-label="Toggle Dark Mode"></button>
     </nav>
 
     <div class="auth-container">
 
         <!-- Main Form Card -->
-        <div class="card">
+        <div class="card" style="padding: 24px; border-radius: 24px;">
 
-            <h2>Staff sign-in</h2>
-            <form id="login" class="space-y-4">
-                <label for="username">Username</label>
-                <input id="username" class="input-field" autocomplete="username" required>
-                <label for="password">Password</label>
-                <input id="password" type="password" class="input-field" autocomplete="current-password" required>
-                <p id="error" role="alert"></p>
-                <button class="btn btn-primary">Sign in</button>
-            </form>
-            <a href="index.html">Return to customer services</a>
+            <!-- M3 Segmented Auth Tabs (Login vs Sign Up) -->
+            <div id="main-tabs" class="segmented-tabs" role="tablist" aria-label="Authentication options" style="margin-bottom: 24px;">
+                <button type="button" class="seg-tab active" role="tab" aria-selected="true" onclick="switchMainTab(event, 'login')">Login</button>
+                <button type="button" class="seg-tab" role="tab" aria-selected="false" onclick="switchMainTab(event, 'signup')">Sign Up</button>
+            </div>
+
+            <!-- LOGIN SECTION -->
+            <div id="view-login" class="section active">
+                <h2 style="text-align: center; margin-bottom: 1rem;">Welcome Back</h2>
+
+                <!-- Role Toggle -->
+                <div class="flex-center" style="margin-bottom: 1.5rem; gap: 16px;">
+                    <label class="flex-center" style="cursor: pointer; gap: 6px; font-size: 0.9rem;">
+                        <input type="radio" name="role" value="user" checked onchange="toggleRole()"> Customer
+                    </label>
+                    <label class="flex-center" style="cursor: pointer; gap: 6px; font-size: 0.9rem;">
+                        <input type="radio" name="role" value="admin" onchange="toggleRole()"> Admin
+                    </label>
+                </div>
+
+                <form onsubmit="handleLogin(event)" class="space-y-4">
+                    <div id="login-google" class="space-y-4">
+                    <button type="button" class="btn btn-outline" onclick="handleLogin(event)">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="2" y1="12" x2="22" y2="12"></line>
+                            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                        </svg>
+                        Continue with Google
+                    </button>
+                        <div style="text-align: center; color: var(--md-sys-color-on-surface-variant); font-size: 0.8rem;">OR</div>
+                    </div>
+
+                    <input id="login-username" type="email" class="input-field" placeholder="Email Address" aria-label="Email Address" required>
+                    <input id="login-password" type="password" class="input-field" placeholder="Password" aria-label="Password" required>
+
+                    <div id="auth-error" role="alert" class="hidden" style="background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); padding: 10px 14px; border-radius: 12px; font-size: 0.85rem; line-height: 1.4;"></div>
+
+                    <div style="text-align: right;">
+                        <button type="button" onclick="showView('view-forgot')" class="btn-ghost" style="width: auto; font-size: 0.85rem; padding: 4px 8px; cursor: pointer;">Forgot Password?</button>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Login</button>
+                </form>
+            </div>
+
+            <!-- SIGN UP SECTION -->
+            <div id="view-signup" class="section">
+                <h2 style="text-align: center; margin-bottom: 1rem;">Create Account</h2>
+                <form onsubmit="handleSignup(event)" class="space-y-4">
+                    <button type="button" class="btn btn-outline" onclick="handleSignupGoogle(event)">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="2" y1="12" x2="22" y2="12"></line>
+                            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                        </svg>
+                        Sign up with Google
+                    </button>
+                    <div style="text-align: center; color: var(--md-sys-color-on-surface-variant); font-size: 0.8rem;">OR</div>
+
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" class="input-field" placeholder="First Name" aria-label="First Name" required>
+                        <input type="text" class="input-field" placeholder="Last Name" aria-label="Last Name" required>
+                    </div>
+                    <input type="email" class="input-field" placeholder="Email Address" aria-label="Email Address" required>
+                    <input type="password" class="input-field" placeholder="Password" aria-label="Create Password" required>
+
+                    <button type="submit" class="btn btn-primary">Sign Up</button>
+                </form>
+            </div>
+
+            <!-- FORGOT PASSWORD -->
+            <div id="view-forgot" class="section">
+                <h3>Reset Password</h3>
+                <p style="font-size: 0.9rem; color: var(--text-muted);">Enter your email to receive an OTP.</p>
+                <form onsubmit="handleForgot(event)" class="space-y-4">
+                    <input type="email" class="input-field" placeholder="Email Address" aria-label="Email Address" required>
+                    <button type="submit" class="btn btn-primary">Send OTP</button>
+                    <button type="button" class="btn btn-ghost" onclick="showView('view-login')">Back</button>
+                </form>
+            </div>
+
+            <!-- OTP SECTION -->
+            <div id="view-otp" class="section">
+                <h3>Verify OTP</h3>
+                <p style="font-size: 0.9rem; color: var(--text-muted);">Enter the 4-digit code sent to your email.</p>
+                <div class="flex-center" style="gap: 10px; margin: 20px 0;">
+                    <input type="text" class="input-field otp-cell" inputmode="numeric" autocomplete="one-time-code"
+                        aria-label="OTP digit 1" maxlength="1">
+                    <input type="text" class="input-field otp-cell" inputmode="numeric" aria-label="OTP digit 2"
+                        maxlength="1">
+                    <input type="text" class="input-field otp-cell" inputmode="numeric" aria-label="OTP digit 3"
+                        maxlength="1">
+                    <input type="text" class="input-field otp-cell" inputmode="numeric" aria-label="OTP digit 4"
+                        maxlength="1">
+                </div>
+                <button onclick="handleVerify(event)" class="btn btn-primary">Verify & Proceed</button>
+                <div style="text-align: center; margin-top: 10px;">
+                    <span onclick="handleResendOtp(event)" style="font-size: 0.8rem; color: var(--primary-color); cursor: pointer;" role="button" tabindex="0">Resend Code</span>
+                </div>
+            </div>
+
         </div>
     </div>
     <script src="assets/js/main.js"></script>
     <script>
-        document.querySelector('#login').onsubmit = async event => {
-            event.preventDefault();
-            const form = event.currentTarget;
-            const error = document.querySelector('#error');
-            const submit = form.querySelector('button');
-            submit.disabled = true;
-            error.textContent = '';
+        // Local Page Logic
+        function switchMainTab(e, type) {
+            document.querySelectorAll('#main-tabs .seg-tab').forEach(t => {
+                t.classList.remove('active');
+                t.setAttribute('aria-selected', 'false');
+            });
+            e.currentTarget.classList.add('active');
+            e.currentTarget.setAttribute('aria-selected', 'true');
+
+            showView(type === 'login' ? 'view-login' : 'view-signup');
+        }
+
+        function showView(id) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+
+            const showTabs = (id === 'view-login' || id === 'view-signup');
+            document.getElementById('main-tabs').style.display = showTabs ? 'grid' : 'none';
+        }
+
+        function toggleRole() {
+            const role = document.querySelector('input[name="role"]:checked').value;
+            const googleBtn = document.getElementById('login-google');
+            const usernameInput = document.getElementById('login-username');
+            const isAdmin = role === 'admin';
+
+            // Admins don't use Google Login in this spec and sign in with username
+            googleBtn.style.display = isAdmin ? 'none' : 'block';
+            if (usernameInput) {
+                usernameInput.type = isAdmin ? 'text' : 'email';
+                usernameInput.placeholder = isAdmin ? 'Admin Username' : 'Email Address';
+                usernameInput.setAttribute('aria-label', isAdmin ? 'Admin Username' : 'Email Address');
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const wantsAdmin = params.get('role') === 'admin' || window.location.hash === '#admin';
+
+            // Already logged in? Go straight to the right screen.
+            const adminToken  = sessionStorage.getItem('digitoken_admin_token');
+            const userProfile = localStorage.getItem('userProfile');
+            if (adminToken) {
+                window.location.replace('admin.html');
+                return;
+            }
+            if (userProfile && !wantsAdmin && !params.get('reauth')) {
+                window.location.replace('dashboard.html');
+                return;
+            }
+
+            if (wantsAdmin) {
+                const adminRadio = document.querySelector('input[name="role"][value="admin"]');
+                if (adminRadio) {
+                    adminRadio.checked = true;
+                    toggleRole();
+                }
+            }
+        });
+
+        function showAuthError(msg) {
+            const box = document.getElementById('auth-error');
+            if (!box) return alert(msg);
+            box.textContent = msg;
+            box.classList.remove('hidden');
+        }
+
+        function clearAuthError() {
+            const box = document.getElementById('auth-error');
+            if (box) {
+                box.textContent = '';
+                box.classList.add('hidden');
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            clearAuthError();
+            const role = document.querySelector('input[name="role"]:checked')?.value;
+            const usernameInput = document.getElementById('login-username');
+            const passwordInput = document.getElementById('login-password');
+
+            if (role !== 'admin') {
+                const emailVal = usernameInput?.value?.trim() || '';
+                const existing = JSON.parse(localStorage.getItem('userProfile')) || {};
+                if (!existing.firstName && emailVal) {
+                    existing.firstName = emailVal.split('@')[0];
+                    existing.email = emailVal;
+                    localStorage.setItem('userProfile', JSON.stringify(existing));
+                }
+                window.location.href = 'dashboard.html';
+                return;
+            }
+
+            const username = usernameInput?.value?.trim() || '';
+            const password = passwordInput?.value || '';
+
             try {
                 const response = await fetch('/api/auth/login', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ username: form.elements.username.value.trim(), password: form.elements.password.value })
+                    body: JSON.stringify({ username, password })
                 });
-                if (!response.ok) {
-                    error.textContent = response.status === 401 ? 'Check your username and password.' : 'Sign-in is unavailable. Try again.';
+
+                if (response.status === 404 || response.status === 405) {
+                    showAuthError('DigiToken Node server is not running on this port. Start the backend (`npm start`) and open http://localhost:3000/auth.html?role=admin instead of a static file server.');
                     return;
                 }
-                sessionStorage.setItem('digitoken_admin_token', (await response.json()).token);
-                location.href = 'admin.html';
+
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    if (response.status === 503) {
+                        showAuthError('Admin login is not configured on the server (.env missing JWT_SECRET, ADMIN_USERNAME, or ADMIN_PASSWORD).');
+                    } else {
+                        showAuthError(data.error || 'Invalid admin username or password.');
+                    }
+                    return;
+                }
+
+                sessionStorage.setItem('digitoken_admin_token', data.token);
+                window.location.href = 'admin.html';
             } catch {
-                error.textContent = 'Could not connect. Try again.';
-            } finally {
-                submit.disabled = false;
+                showAuthError('Unable to reach the DigiToken API. Make sure `npm start` is running and visit http://localhost:3000/auth.html?role=admin.');
             }
-        };
+        }
+
+        function handleSignup(e) {
+            e.preventDefault();
+            const firstNameInput = document.querySelector('#view-signup input[placeholder="First Name"]');
+            const lastNameInput = document.querySelector('#view-signup input[placeholder="Last Name"]');
+            const emailInput = document.querySelector('#view-signup input[type="email"]');
+
+            const firstName = firstNameInput?.value?.trim() || 'Customer';
+            const lastName = lastNameInput?.value?.trim() || '';
+            const email = emailInput?.value?.trim() || 'customer@example.com';
+
+            localStorage.setItem('userProfile', JSON.stringify({ firstName, lastName, email }));
+            // Move to OTP view
+            showView('view-otp');
+        }
+
+        function handleForgot(e) {
+            e.preventDefault();
+            showView('view-otp');
+        }
+
+        function handleSignupGoogle(e) {
+            e.preventDefault();
+            // Google OAuth signup flow — reuse the same login path for now
+            handleLogin(e);
+        }
+
+        function handleResendOtp(e) {
+            e.preventDefault();
+            const span = e.currentTarget;
+            span.style.opacity = '0.5';
+            span.style.pointerEvents = 'none';
+            setTimeout(() => {
+                span.style.opacity = '';
+                span.style.pointerEvents = '';
+            }, 5000);
+            // TODO: wire to resend-OTP API endpoint
+        }
+
+        function handleVerify(e) {
+            // Verify and go to dashboard
+            window.location.href = 'dashboard.html';
+        }
+
+        const otpCells = [...document.querySelectorAll('.otp-cell')];
+
+        otpCells.forEach((cell, index) => {
+            cell.addEventListener('input', event => {
+                const digits = event.target.value.replace(/\D/g, '');
+                event.target.value = digits.slice(-1);
+                if (digits.length > 1) fillOtpFrom(index, digits);
+                else if (event.target.value && otpCells[index + 1]) otpCells[index + 1].focus();
+            });
+
+            cell.addEventListener('keydown', event => {
+                if (event.key === 'Backspace' && !cell.value && otpCells[index - 1]) {
+                    otpCells[index - 1].focus();
+                }
+                if (event.key === 'ArrowLeft' && otpCells[index - 1]) otpCells[index - 1].focus();
+                if (event.key === 'ArrowRight' && otpCells[index + 1]) otpCells[index + 1].focus();
+            });
+
+            cell.addEventListener('paste', event => {
+                event.preventDefault();
+                fillOtpFrom(index, event.clipboardData.getData('text').replace(/\D/g, ''));
+            });
+        });
+
+        function fillOtpFrom(startIndex, value) {
+            [...value].slice(0, otpCells.length - startIndex).forEach((digit, offset) => {
+                otpCells[startIndex + offset].value = digit;
+            });
+            const nextCell = otpCells[Math.min(startIndex + value.length, otpCells.length - 1)];
+            nextCell.focus();
+        }
     </script>
 </body>
 </html>

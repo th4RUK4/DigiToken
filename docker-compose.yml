@@ -1,0 +1,62 @@
+# ==============================================================================
+# DigiToken Docker Compose Configuration
+# ==============================================================================
+# Run DigiToken with PostgreSQL:
+#   docker compose up -d
+#
+# View logs:
+#   docker compose logs -f
+# ==============================================================================
+
+services:
+  digitoken:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: digitoken-app
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - JWT_SECRET=${JWT_SECRET:-change-this-to-a-strong-secret-key-at-least-32-chars}
+      - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-adminpassword123}
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-digitoken}:${POSTGRES_PASSWORD:-digitoken_secret}@postgres:5432/${POSTGRES_DB:-digitoken}
+    volumes:
+      # Persist customer-location fallback data across container restarts
+      - ./data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: digitoken-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-digitoken}
+      POSTGRES_USER: ${POSTGRES_USER:-digitoken}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-digitoken_secret}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./data/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-digitoken} -d ${POSTGRES_DB:-digitoken}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+volumes:
+  postgres-data:
+    name: digitoken-postgres-data

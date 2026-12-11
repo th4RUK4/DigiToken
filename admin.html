@@ -3,794 +3,689 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DigiToken - Admin</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>DigiToken - Admin Panel</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/style.css">
     <link rel="stylesheet" href="assets/css/admin.css">
-    <style>
-        body {
-            padding-bottom: 60px;
-        }
-
-        /* Mobile nav spacing */
-
-        .admin-stat-card {
-            background: var(--surface-color);
-            padding: 15px;
-            border-radius: 12px;
-            border: 1px solid var(--border-color);
-            text-align: center;
-        }
-
-        .queue-control {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin-top: 20px;
-        }
-
-        .token-list-item {
-            display: flex;
-            justify-content: space-between;
-            padding: 15px;
-            background: var(--surface-color);
-            border-bottom: 1px solid var(--border-color);
-        }
-
-        /* Mobile Bottom Nav for Admin */
-        .bottom-nav {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            background: var(--surface-color);
-            border-top: 1px solid var(--border-color);
-            display: flex;
-            justify-content: space-around;
-            padding: 10px;
-            z-index: 1000;
-        }
-
-        .nav-item {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            font-size: 0.7rem;
-            color: var(--text-muted);
-            cursor: pointer;
-        }
-
-        .nav-item.active {
-            color: var(--primary-color);
-        }
-
-        .nav-icon {
-            font-size: 1.25rem;
-            margin-bottom: 2px;
-        }
-
-        .view-section {
-            display: none;
-        }
-
-        .view-section.active {
-            display: block;
-            animation: fadeIn 0.3s ease;
-        }
-
-        .analytics-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 10px;
-            margin-bottom: 20px;
-        }
-
-        .analytics-stat {
-            text-align: left;
-            padding: 16px;
-        }
-
-        .analytics-stat-value {
-            display: block;
-            font-size: 1.6rem;
-            line-height: 1.2;
-            margin-bottom: 5px;
-        }
-
-        .analytics-stat-change {
-            color: var(--success-color);
-            font-size: 0.75rem;
-            font-weight: 600;
-        }
-
-        .analytics-stat-change.neutral {
-            color: var(--text-muted);
-        }
-
-        .chart-grid {
-            display: grid;
-            gap: 15px;
-        }
-
-        .chart-card {
-            padding: 18px;
-        }
-
-        .chart-heading {
-            display: flex;
-            align-items: flex-start;
-            justify-content: space-between;
-            gap: 12px;
-            margin-bottom: 20px;
-        }
-
-        .chart-heading h3 {
-            margin-bottom: 4px;
-        }
-
-        .chart-subtitle {
-            color: var(--text-muted);
-            font-size: 0.75rem;
-        }
-
-        .chart-legend {
-            display: flex;
-            gap: 10px;
-            color: var(--text-muted);
-            font-size: 0.7rem;
-            white-space: nowrap;
-        }
-
-        .legend-dot {
-            display: inline-block;
-            width: 7px;
-            height: 7px;
-            margin-right: 4px;
-            border-radius: 50%;
-            background: var(--primary-color);
-        }
-
-        .legend-dot.amber {
-            background: #F59E0B;
-        }
-
-        .bar-chart {
-            display: flex;
-            align-items: flex-end;
-            justify-content: space-between;
-            height: 155px;
-            gap: 8px;
-            padding: 0 2px;
-            border-bottom: 1px solid var(--border-color);
-        }
-
-        .bar-column {
-            display: flex;
-            flex: 1;
-            height: 100%;
-            flex-direction: column;
-            align-items: center;
-            justify-content: flex-end;
-            gap: 7px;
-        }
-
-        .bar {
-            width: min(24px, 75%);
-            min-height: 10px;
-            border-radius: 5px 5px 0 0;
-            background: linear-gradient(180deg, var(--primary-color), rgba(127, 86, 217, 0.45));
-        }
-
-        .bar-label {
-            color: var(--text-muted);
-            font-size: 0.65rem;
-            transform: translateY(22px);
-        }
-
-        .donut-layout {
-            display: flex;
-            align-items: center;
-            gap: 22px;
-        }
-
-        .donut {
-            flex: 0 0 126px;
-            width: 126px;
-            height: 126px;
-            border-radius: 50%;
-            background: conic-gradient(var(--primary-color) 0 58%, #F59E0B 58% 83%, var(--success-color) 83% 100%);
-            position: relative;
-        }
-
-        .donut::after {
-            content: '';
-            position: absolute;
-            inset: 23px;
-            border-radius: 50%;
-            background: var(--surface-color);
-        }
-
-        .donut-label {
-            position: absolute;
-            inset: 0;
-            z-index: 1;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.25rem;
-            font-weight: 700;
-        }
-
-        .donut-label small {
-            color: var(--text-muted);
-            font-size: 0.65rem;
-            font-weight: 400;
-        }
-
-        .chart-key {
-            display: grid;
-            gap: 12px;
-            width: 100%;
-        }
-
-        .key-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            color: var(--text-muted);
-            font-size: 0.78rem;
-        }
-
-        .key-name {
-            color: var(--text-main);
-        }
-
-        .key-color {
-            display: inline-block;
-            width: 8px;
-            height: 8px;
-            margin-right: 6px;
-            border-radius: 2px;
-            background: var(--primary-color);
-        }
-
-        .key-color.amber {
-            background: #F59E0B;
-        }
-
-        .key-color.green {
-            background: var(--success-color);
-        }
-
-        .line-chart {
-            display: block;
-            width: 100%;
-            height: 145px;
-            overflow: visible;
-        }
-
-        .line-grid {
-            stroke: var(--border-color);
-            stroke-dasharray: 3 4;
-            stroke-width: 1;
-        }
-
-        .line-path {
-            fill: none;
-            stroke: var(--primary-color);
-            stroke-linecap: round;
-            stroke-linejoin: round;
-            stroke-width: 3;
-        }
-
-        .line-point {
-            fill: var(--surface-color);
-            stroke: var(--primary-color);
-            stroke-width: 2;
-        }
-
-        .line-label {
-            fill: var(--text-muted);
-            font-size: 9px;
-        }
-
-        @media (min-width: 700px) {
-            .container {
-                max-width: 900px;
-            }
-
-            .analytics-grid {
-                grid-template-columns: repeat(4, 1fr);
-            }
-
-            .chart-grid {
-                grid-template-columns: 1.35fr 1fr;
-            }
-
-            .chart-card:first-child,
-            .chart-card:last-child {
-                grid-column: span 2;
-            }
-        }
-    </style>
+    <!-- Leaflet (map view) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="icon" href="assets/img/favicon.png" type="image/png">
+    <link rel="icon" href="assets/img/favicon.ico" sizes="any">
 </head>
 
 <body class="admin-page">
-    <nav class="navbar">
-        <div class="nav-brand">
-            <span>🛡️ Admin Panel</span>
-        </div>
-        <div style="display: flex; align-items: center; gap: 10px;">
-            <a href="display.html" target="_blank" class="btn btn-outline"
-                style="padding: 6px 12px; font-size: 0.8rem; width: auto;">
-                📺 Public Display
-            </a>
-            <button id="theme-toggle" class="theme-toggle">🌙</button>
-        </div>
-    </nav>
-
-    <div class="container" style="padding-top: 80px; height: auto;">
-
-        <!-- DASHBOARD VIEW -->
-        <label for="work-counter">Working counter</label>
-        <input type="number" id="work-counter" class="input-field" min="1" max="99" value="1">
-        <div id="view-dashboard" class="view-section active">
-            <h2 style="margin-bottom: 15px;">Queue Control</h2>
-
-            <div class="card" style="text-align: center; border-color: var(--primary-color); margin-bottom: 20px;">
-                <div style="color: var(--text-muted); font-size: 0.9rem;">Now Serving</div>
-                <div id="now-serving-token" style="font-size: 3.5rem; font-weight: 800; color: var(--primary-color);">—</div>
-                <div style="color: var(--success-color); font-weight: 600;" id="counter-label">Counter 1</div>
-            </div>
-
-            <div class="queue-control">
-                <button class="btn btn-primary" style="background-color: var(--success-color);"
-                    onclick="callNextToken()">
-                    🔔 Call Next
-                </button>
-                <button class="btn btn-outline" style="border-color: var(--error-color); color: var(--error-color);"
-                    id="no-show" disabled>
-                    ❌ No Show
-                </button>
-            </div>
-
-            <button class="btn btn-primary" style="margin-top: 10px; background-color: #6200EA;"
-                onclick="window.location.href='walkin.html'">
-                ➕ Walk-in Token
-            </button>
-
-            <h3 style="margin-top: 30px; margin-bottom: 15px;">Queue Preview</h3>
-            <div id="queue-preview" class="space-y-4"></div>
-        </div>
-
-        <!-- TOKENS VIEW (MANAGEMENT) -->
-        <div id="view-tokens" class="view-section">
-            <h2 style="margin-bottom: 15px;">Token Management</h2>
-
-            <!-- Manual Walk-In Generation -->
-            <div class="card" style="margin-bottom: 20px; border-left: 5px solid #F59E0B;">
-                <div style="display: flex; justify-content: space-between; align-items: center;">
+    <div class="app-shell">
+        <!-- M3 NAVIGATION DRAWER -->
+        <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+            <header class="sidebar-header">
+                <a href="admin.html" class="sidebar-brand-wrap" style="display: flex; align-items: center; gap: 10px;">
+                    <img src="assets/img/logo.png" alt="DigiToken Logo" style="height: 34px; width: 34px; object-fit: contain; flex-shrink: 0;">
                     <div>
-                        <h4 style="margin-bottom: 5px;">Walk-In Customer</h4>
-                        <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0;">Next: <strong
-                                id="next-walkin">W-001</strong></p>
+                        <p class="sidebar-brand-title">DigiToken</p>
+                        <p class="sidebar-brand-sub">Admin Console</p>
                     </div>
-                    <button onclick="generateWalkIn()" class="btn btn-primary"
-                        style="width: auto; padding: 10px 20px; background-color: #F59E0B;">
-                        + Issue Token
+                </a>
+                <button class="sidebar-close" id="sidebarClose" aria-label="Close navigation drawer" title="Close menu">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 6 6 18"></path>
+                        <path d="M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </header>
+
+            <div class="sidebar-section-label">Workspace</div>
+            <nav class="sidebar-menu" aria-label="Admin sections">
+                <button class="nav-item active" data-view="dashboard" aria-current="page">
+                    <span class="nav-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                            <path d="M9 22V12h6v10"></path>
+                        </svg>
+                    </span>
+                    <span>Dashboard</span>
+                </button>
+                <button class="nav-item" data-view="tokens">
+                    <span class="nav-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M8 6h13"></path>
+                            <path d="M8 12h13"></path>
+                            <path d="M8 18h13"></path>
+                            <path d="M3 6h.01"></path>
+                            <path d="M3 12h.01"></path>
+                            <path d="M3 18h.01"></path>
+                        </svg>
+                    </span>
+                    <span>Active queue</span>
+                </button>
+                <button class="nav-item" data-view="analytics">
+                    <span class="nav-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z"></path>
+                            <path d="M12 6v6l4 2"></path>
+                        </svg>
+                    </span>
+                    <span>History &amp; stats</span>
+                </button>
+                <button class="nav-item" data-view="settings">
+                    <span class="nav-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <path
+                                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z">
+                            </path>
+                        </svg>
+                    </span>
+                    <span>Settings</span>
+                </button>
+                <button class="nav-item" data-view="map">
+                    <span class="nav-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                            <circle cx="12" cy="10" r="3"></circle>
+                        </svg>
+                    </span>
+                    <span>Patient Map</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-user">
+                <div class="user-row">
+                    <div class="user-avatar" id="admin-avatar">AD</div>
+                    <div>
+                        <div class="user-name" id="admin-name">Admin</div>
+                        <div class="user-role">Queue Manager</div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN WORKSPACE -->
+        <main class="main">
+            <header class="main-header">
+                <div class="header-left">
+                    <button class="icon-btn-m3" id="sidebarToggleMain" aria-label="Toggle navigation drawer"
+                        title="Toggle navigation drawer">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="3" y1="12" x2="21" y2="12"></line>
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <line x1="3" y1="18" x2="21" y2="18"></line>
+                        </svg>
+                    </button>
+                    <div class="header-title-block">
+                        <p class="header-context-label" id="headerCounterLabel">Counter 01 • Live Queue</p>
+                        <h1 id="pageTitle">Dashboard</h1>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <input type="number" id="work-counter" class="input-field" min="1" max="99" value="1"
+                        aria-label="Working counter" style="width: 80px; min-height: 40px;">
+                    <button id="theme-toggle" class="theme-toggle" role="switch" aria-checked="false"
+                        aria-label="Toggle Theme" title="Toggle theme"></button>
+                    <button class="icon-btn-m3 mobile-only-btn" onclick="switchAdminTab('settings')"
+                        aria-label="Settings" title="Settings">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <path
+                                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z">
+                            </path>
+                        </svg>
                     </button>
                 </div>
-            </div>
+            </header>
 
-            <!-- Unified Token List -->
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-                <h3>Active Queue</h3>
-                <div style="font-size: 0.8rem; color: var(--text-muted);">
-                    <span id="queue-count">0</span> In Queue
-                </div>
-            </div>
-
-            <label for="ticket-search">Search ticket number, service or appointment time</label>
-            <input id="ticket-search" class="input-field" type="search" placeholder="e.g. A-015 or 10:30">
-            <div id="token-list" class="space-y-4">
-                <!-- Tokens will be injected here via JS -->
-                <div class="card" style="text-align: center; padding: 30px; color: var(--text-muted);">
-                    Loading tokens...
-                </div>
-            </div>
-
-            <!-- Demo Controls (Hidden from User, for testing) -->
-            <div style="opacity: 0.5; margin-top: 30px; text-align: center; font-size: 0.7rem;">
-                <button onclick="simulateOnlineBooking()"
-                    style="background: none; border: 1px dashed #ccc; padding: 5px;">Simulate Online Booking
-                    (A-xx)</button>
-            </div>
-        </div>
-
-        <!-- ANALYTICS VIEW -->
-        <div id="view-analytics" class="view-section">
-            <h2 style="margin-bottom: 15px;">Daily Analytics</h2>
-            <div class="analytics-grid">
-                <div class="admin-stat-card analytics-stat">
-                    <strong class="analytics-stat-value">142</strong>
-                    <div style="font-size: 0.8rem; color: var(--text-muted);">Total Tokens</div>
-                    <span class="analytics-stat-change">+12.4% this week</span>
-                </div>
-                <div class="admin-stat-card analytics-stat">
-                    <strong class="analytics-stat-value">8m</strong>
-                    <div style="font-size: 0.8rem; color: var(--text-muted);">Avg Wait</div>
-                    <span class="analytics-stat-change">-2m from yesterday</span>
-                </div>
-                <div class="admin-stat-card analytics-stat">
-                    <strong class="analytics-stat-value">91%</strong>
-                    <div style="font-size: 0.8rem; color: var(--text-muted);">Served</div>
-                    <span class="analytics-stat-change">+4.8% completion</span>
-                </div>
-                <div class="admin-stat-card analytics-stat">
-                    <strong class="analytics-stat-value">23m</strong>
-                    <div style="font-size: 0.8rem; color: var(--text-muted);">Peak Wait</div>
-                    <span class="analytics-stat-change neutral">11:00 AM</span>
-                </div>
-            </div>
-
-            <div class="chart-grid">
-                <div class="card chart-card">
-                    <div class="chart-heading">
-                        <div>
-                            <h3>Token volume</h3>
-                            <div class="chart-subtitle">Completed tokens by day</div>
+            <!-- SECTION 1: DASHBOARD -->
+            <section id="view-dashboard" class="view-section active" aria-labelledby="pageTitle">
+                <div class="view-stack">
+                    <div class="stat-grid">
+                        <div class="stat-card">
+                            <p class="stat-label">Total tokens</p>
+                            <p class="stat-value" id="dash-total">0</p>
                         </div>
-                        <div class="chart-legend"><span><i class="legend-dot"></i>Tokens</span></div>
-                    </div>
-                    <div class="bar-chart" aria-label="Token volume: Mon 86, Tue 104, Wed 92, Thu 118, Fri 142, Sat 109, Sun 76">
-                        <div class="bar-column"><span class="bar" style="height: 61%;"></span><span class="bar-label">Mon</span></div>
-                        <div class="bar-column"><span class="bar" style="height: 74%;"></span><span class="bar-label">Tue</span></div>
-                        <div class="bar-column"><span class="bar" style="height: 65%;"></span><span class="bar-label">Wed</span></div>
-                        <div class="bar-column"><span class="bar" style="height: 83%;"></span><span class="bar-label">Thu</span></div>
-                        <div class="bar-column"><span class="bar" style="height: 100%;"></span><span class="bar-label">Fri</span></div>
-                        <div class="bar-column"><span class="bar" style="height: 77%;"></span><span class="bar-label">Sat</span></div>
-                        <div class="bar-column"><span class="bar" style="height: 54%;"></span><span class="bar-label">Sun</span></div>
-                    </div>
-                </div>
-
-                <div class="card chart-card">
-                    <div class="chart-heading">
-                        <div>
-                            <h3>Service mix</h3>
-                            <div class="chart-subtitle">142 tokens today</div>
+                        <div class="stat-card">
+                            <p class="stat-label">Served</p>
+                            <p class="stat-value tone-primary" id="dash-completed">0</p>
+                        </div>
+                        <div class="stat-card">
+                            <p class="stat-label">Waiting</p>
+                            <p class="stat-value" id="dash-waiting">0</p>
+                        </div>
+                        <div class="stat-card">
+                            <p class="stat-label">Serving</p>
+                            <p class="stat-value" id="dash-serving">0</p>
                         </div>
                     </div>
-                    <div class="donut-layout">
-                        <div class="donut" aria-label="Service mix: Banking 58 percent, General 25 percent, Support 17 percent">
-                            <div class="donut-label">142<small>tokens</small></div>
+
+                    <div class="card">
+                        <div style="display: flex; justify-content: space-between; font-size: 0.875rem; margin-bottom: 10px;">
+                            <span style="font-weight: 500;">Queue progress</span>
+                            <span id="dash-pct" style="color: var(--md-sys-color-primary); font-weight: 500;">0% completed</span>
                         </div>
-                        <div class="chart-key">
-                            <div class="key-row"><span class="key-name"><i class="key-color"></i>Banking</span><strong>58%</strong></div>
-                            <div class="key-row"><span class="key-name"><i class="key-color amber"></i>General</span><strong>25%</strong></div>
-                            <div class="key-row"><span class="key-name"><i class="key-color green"></i>Support</span><strong>17%</strong></div>
+                        <div class="progress-track" role="progressbar" aria-valuenow="0" aria-valuemin="0"
+                            aria-valuemax="100" id="dash-progressbar">
+                            <div class="progress-fill" id="dash-progress-bar" style="width: 0%;"></div>
+                        </div>
+                        <p id="dash-progress-text"
+                            style="margin: 10px 0 0; font-size: 0.875rem; color: var(--md-sys-color-on-surface-variant);">
+                            0 of 0 tokens served, 0 waiting.
+                        </p>
+                    </div>
+
+                    <div class="card" id="dash-control-card">
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+                            <h3 style="margin: 0; font-size: 1rem;">Queue control</h3>
+                            <span class="badge badge-status-serving" id="dash-live-badge">Live</span>
+                        </div>
+                        <dl class="summary-dl">
+                            <div>
+                                <dt>Now serving</dt>
+                                <dd class="is-primary" id="now-serving-token">--</dd>
+                            </div>
+                            <div>
+                                <dt>Counter</dt>
+                                <dd id="now-serving-counter-label">Counter 01</dd>
+                            </div>
+                            <div>
+                                <dt>Next in line</dt>
+                                <dd id="dash-next-token">--</dd>
+                            </div>
+                            <div>
+                                <dt>Est. queue wait</dt>
+                                <dd id="dash-est-wait">0 min</dd>
+                            </div>
+                        </dl>
+                        <div class="action-pair">
+                            <button type="button" class="btn btn-primary" onclick="callNextToken()">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M20 6 9 17l-5-5"></path>
+                                </svg>
+                                Call Next
+                            </button>
+                            <button type="button" class="btn btn-outline btn-danger-text" onclick="markServingNoShow()">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M18 6 6 18"></path>
+                                    <path d="M6 6l12 12"></path>
+                                </svg>
+                                No Show
+                            </button>
                         </div>
                     </div>
+
+                    <div class="card" id="dash-preview-card">
+                        <h3 style="font-size: 1rem; margin-bottom: 12px;">Up next preview</h3>
+                        <ul id="queue-preview-list" class="token-row-list">
+                            <li style="font-size: 0.875rem; color: var(--md-sys-color-on-surface-variant);">Loading queue...</li>
+                        </ul>
+                    </div>
+
+                    <button type="button" class="btn btn-tonal" onclick="switchAdminTab('tokens')">
+                        Open active queue
+                    </button>
+                </div>
+            </section>
+
+            <!-- SECTION 2: ACTIVE QUEUE / TOKENS -->
+            <section id="view-tokens" class="view-section" aria-label="Active queue management">
+                <div class="view-stack">
+                    <div class="search-wrap">
+                        <span class="search-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 21l-4.3-4.3"></path>
+                                <path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z"></path>
+                            </svg>
+                        </span>
+                        <input id="token-search" type="search" class="search-input-m3"
+                            placeholder="Search token ID or service" aria-label="Search tokens">
+                    </div>
+
+                    <div class="filter-row">
+                        <select id="token-service-filter" class="input-field" aria-label="Filter by service">
+                            <option value="all">All services</option>
+                            <option value="Banking">Banking</option>
+                            <option value="Medical">Medical</option>
+                            <option value="Government">Government</option>
+                            <option value="Utility Bill">Utility Bill</option>
+                            <option value="General Enquiry">General Enquiry</option>
+                        </select>
+                        <button type="button" id="token-filter-clear" class="btn btn-ghost hidden">Clear</button>
+                    </div>
+
+                    <div class="segmented-tabs" role="tablist" aria-label="Filter tokens by status" id="token-status-tabs">
+                        <button type="button" role="tab" aria-selected="true" data-status="all"
+                            class="seg-tab active">All (<span id="tab-count-all">0</span>)</button>
+                        <button type="button" role="tab" aria-selected="false" data-status="waiting"
+                            class="seg-tab">Waiting (<span id="tab-count-waiting">0</span>)</button>
+                        <button type="button" role="tab" aria-selected="false" data-status="serving"
+                            class="seg-tab">Serving (<span id="tab-count-serving">0</span>)</button>
+                    </div>
+
+                    <div class="card" style="padding: 12px 16px;">
+                        <button type="button" id="quick-issue-toggle" class="quick-toggle-btn" aria-expanded="false">
+                            <span>Quick issue walk-in <span style="font-weight: 400; font-size: 0.85rem; color: var(--md-sys-color-on-surface-variant);">(Next: <strong id="next-walkin">W-001</strong>)</span></span>
+                            <span id="quick-issue-label" style="font-size: 0.875rem; color: var(--md-sys-color-primary);">Show</span>
+                        </button>
+                        <div id="quick-issue-pills" class="quick-pills hidden">
+                            <button type="button" class="quick-pill" data-quick-service="General Enquiry">+ General Enquiry</button>
+                            <button type="button" class="quick-pill" data-quick-service="Banking">+ Banking</button>
+                            <button type="button" class="quick-pill" data-quick-service="Medical">+ Medical</button>
+                            <button type="button" class="quick-pill" data-quick-service="Government">+ Government</button>
+                            <button type="button" class="quick-pill" data-quick-service="Utility Bill">+ Utility Bill</button>
+                        </div>
+                    </div>
+
+                    <div id="token-list" class="view-stack">
+                        <div class="empty-card">
+                            <p style="margin: 0;">Loading active queue...</p>
+                        </div>
+                    </div>
+
+                    <span id="queue-count" class="hidden">0</span>
                 </div>
 
-                <div class="card chart-card">
-                    <div class="chart-heading">
-                        <div>
-                            <h3>Average wait time</h3>
-                            <div class="chart-subtitle">Minutes by hour</div>
-                        </div>
-                        <div class="chart-legend"><span><i class="legend-dot amber"></i>Minutes</span></div>
-                    </div>
-                    <svg class="line-chart" viewBox="0 0 520 145" role="img" aria-label="Average wait time peaks at 11 AM with 23 minutes and falls to 8 minutes by 4 PM">
-                        <line class="line-grid" x1="28" y1="20" x2="510" y2="20"></line>
-                        <line class="line-grid" x1="28" y1="60" x2="510" y2="60"></line>
-                        <line class="line-grid" x1="28" y1="100" x2="510" y2="100"></line>
-                        <polyline class="line-path" points="32,91 111,76 190,47 269,28 348,53 427,72 506,84"></polyline>
-                        <circle class="line-point" cx="32" cy="91" r="4"></circle><circle class="line-point" cx="111" cy="76" r="4"></circle><circle class="line-point" cx="190" cy="47" r="4"></circle><circle class="line-point" cx="269" cy="28" r="4"></circle><circle class="line-point" cx="348" cy="53" r="4"></circle><circle class="line-point" cx="427" cy="72" r="4"></circle><circle class="line-point" cx="506" cy="84" r="4"></circle>
-                        <text class="line-label" x="26" y="130">9 AM</text><text class="line-label" x="101" y="130">10 AM</text><text class="line-label" x="180" y="130">11 AM</text><text class="line-label" x="258" y="130">12 PM</text><text class="line-label" x="337" y="130">1 PM</text><text class="line-label" x="416" y="130">2 PM</text><text class="line-label" x="493" y="130">3 PM</text>
+                <!-- M3 Squircle Floating Action Button -->
+                <button type="button" id="fab-add-token" class="fab-btn" aria-label="Issue new token" title="Issue new token">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M5 12h14"></path>
+                        <path d="M12 5v14"></path>
                     </svg>
-                </div>
-            </div>
-        </div>
+                </button>
+            </section>
 
-        <!-- SETTINGS VIEW -->
-        <div id="view-settings" class="view-section">
-            <h2 style="margin-bottom: 15px;">System Settings</h2>
-            <form class="card space-y-4" id="counter-settings">
-                <label for="counter-services">Services at the working counter</label>
-                <input id="counter-services" class="input-field" placeholder="Banking, Medical">
-                <p>Enter service names separated by commas. Use * for all services or leave empty to close this counter.</p>
-                <button class="btn btn-outline">Save counter services</button>
-            </form>
-            <details class="card"><summary>Appointment check-in QR</summary>
-                <img src="assets/img/check-in.svg" width="180" height="180" style="background:white" alt="Appointment check-in QR">
-                <p>Scan with DigiToken at the counter, then select your appointment.</p>
-            </details>
-            <div class="card space-y-6">
-                <div>
-                    <h4 style="margin-bottom: 10px;">Notifications</h4>
-                    <button id="enable-browser-notifications" class="btn btn-outline"
-                        style="font-size: 0.9rem; margin-bottom: 12px;">Enable Browser Notifications</button>
-                </div>
+            <!-- SECTION 3: HISTORY & STATS -->
+            <section id="view-analytics" class="view-section" aria-label="Queue history and statistics">
+                <div class="view-stack">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+                        <h2 style="font-size: 1.125rem; margin: 0;">Queue history &amp; stats</h2>
+                        <button type="button" class="btn btn-primary" style="width: auto;" id="btn-history-new-token">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M5 12h14"></path>
+                                <path d="M12 5v14"></path>
+                            </svg>
+                            New token
+                        </button>
+                    </div>
 
-                <div>
-                    <h4 style="margin-bottom: 10px;">Services</h4>
-                    <button class="btn btn-outline" style="font-size: 0.9rem;">Manage Services & QRs</button>
-                </div>
+                    <div class="stat-grid">
+                        <div class="stat-card">
+                            <p class="stat-label">Total</p>
+                            <p class="stat-value" id="analytics-total">0</p>
+                        </div>
+                        <div class="stat-card">
+                            <p class="stat-label">Serving</p>
+                            <p class="stat-value tone-primary" id="analytics-serving">0</p>
+                        </div>
+                        <div class="stat-card">
+                            <p class="stat-label">Waiting</p>
+                            <p class="stat-value" id="analytics-waiting">0</p>
+                        </div>
+                        <div class="stat-card">
+                            <p class="stat-label">Completed</p>
+                            <p class="stat-value" id="analytics-completed">0</p>
+                        </div>
+                    </div>
 
-                <button class="btn btn-ghost" style="color: var(--error-color);"
-                    onclick="sessionStorage.removeItem('digitoken_admin_token'); location.href='index.html'">
-                    Log Out
+                    <div class="card">
+                        <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px;">
+                            <h3 style="margin: 0; font-size: 1rem;">Queue breakdown</h3>
+                            <span style="font-size: 0.78rem; color: var(--md-sys-color-on-surface-variant);">Live distribution</span>
+                        </div>
+                        <div id="analytics-chart" class="chart-bars"></div>
+                    </div>
+
+                    <div id="history-list" class="view-stack"></div>
+                </div>
+            </section>
+
+            <!-- SECTION 4: SETTINGS -->
+            <section id="view-settings" class="view-section" aria-label="Admin settings">
+                <div class="view-stack">
+                    <div class="card">
+                        <h3 style="font-size: 1rem; margin-bottom: 4px;">Counter configuration</h3>
+                        <p style="font-size: 0.875rem; color: var(--md-sys-color-on-surface-variant); margin-bottom: 14px;">
+                            Update the active counter name and estimated minutes per customer.
+                        </p>
+                        <form id="counter-settings-form">
+                            <label class="field-label">
+                                Counter label
+                                <div class="field-control">
+                                    <input type="text" id="setting-counter-name" class="input-field"
+                                        placeholder="Counter 01" value="Counter 01">
+                                </div>
+                            </label>
+                            <label class="field-label">
+                                Avg. service time (minutes)
+                                <div class="field-control">
+                                    <input type="number" id="setting-avg-minutes" class="input-field" min="1" max="60"
+                                        value="5">
+                                </div>
+                            </label>
+                            <button type="submit" class="btn btn-primary" style="margin-top: 4px;">Save counter settings</button>
+                        </form>
+                    </div>
+
+                    <form id="counter-settings" class="card space-y-4">
+                        <h3 style="font-size: 1rem; margin: 0;">Counter service coverage</h3>
+                        <label for="counter-services">Services handled at the selected counter</label>
+                        <input id="counter-services" class="input-field" placeholder="Banking, Medical">
+                        <p>Separate service names with commas. Use * for all services or leave empty to close this counter.</p>
+                        <button type="submit" class="btn btn-outline">Save counter services</button>
+                    </form>
+                    <details class="card">
+                        <summary>Appointment check-in QR</summary>
+                        <img src="assets/img/check-in.svg" width="180" height="180" style="background:white"
+                            alt="Appointment check-in QR">
+                        <p>Customers scan this at the counter, then select their appointment.</p>
+                    </details>
+
+                    <div class="card space-y-4">
+                        <h3 style="font-size: 1rem; margin: 0;">Notifications</h3>
+                        <button id="enable-browser-notifications" type="button" class="btn btn-tonal">
+                            Enable browser notifications
+                        </button>
+                        <div class="setting-row">
+                            <span style="font-size: 0.95rem; font-weight: 500;">Email System</span>
+                            <label class="switch-toggle" aria-label="Toggle Email System">
+                                <input type="checkbox" id="toggle-email-system" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="setting-row">
+                            <span style="font-size: 0.95rem; font-weight: 500;">WhatsApp System</span>
+                            <label class="switch-toggle" aria-label="Toggle WhatsApp System">
+                                <input type="checkbox" id="toggle-whatsapp-system" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="card" style="display: flex; flex-direction: column; gap: 10px;">
+                        <h3 style="font-size: 1rem; margin-bottom: 2px;">Displays &amp; session</h3>
+                        <a href="display.html" class="btn btn-outline">Open public TV display</a>
+                        <a href="notifications.html" class="btn btn-outline">View notification history</a>
+                        <button type="button" id="btn-admin-logout" class="btn btn-ghost btn-danger-text">
+                            Log out
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 5: PATIENT MAP -->
+            <section id="view-map" class="view-section" aria-label="Patient Map">
+                <div class="view-stack">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+                        <h2 style="font-size: 1.125rem; margin: 0;">Patient Map</h2>
+                        <button type="button" class="btn btn-primary" style="width: auto;" id="btn-add-location">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M5 12h14"></path>
+                                <path d="M12 5v14"></path>
+                            </svg>
+                            Add Location
+                        </button>
+                    </div>
+
+                    <!-- Map container -->
+                    <div id="map-container" style="height:480px;border-radius:12px;overflow:hidden;position:relative;">
+                        <div id="map" style="height:100%;width:100%;"></div>
+                        <div id="map-error" class="map-error-banner" hidden
+                            style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;">
+                            Map cannot load. Check your network connection.
+                        </div>
+                    </div>
+
+                    <!-- Share link result area -->
+                    <div id="live-link-result" class="card" hidden>
+                        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                            <div style="flex:1;min-width:0;">
+                                <p style="margin:0 0 4px;font-size:0.875rem;font-weight:500;">Shareable live-location link</p>
+                                <p id="live-link-url" style="margin:0;font-size:0.8125rem;word-break:break-all;color:var(--md-sys-color-primary);"></p>
+                            </div>
+                            <button type="button" class="btn btn-tonal" style="width:auto;min-height:36px;padding:4px 16px;font-size:0.8rem;" id="btn-copy-live-link">Copy link</button>
+                        </div>
+                    </div>
+
+                    <!-- Unresolved addresses sidebar list -->
+                    <div id="map-unresolved" class="map-unresolved-list" aria-live="polite"></div>
+
+                    <!-- Per-record location list (Share live link / Edit address) -->
+                    <h3 style="font-size: 1rem; margin: 4px 0 0;">Customer locations</h3>
+                    <div id="map-locations" class="view-stack"></div>
+                </div>
+            </section>
+        </main>
+
+        <!-- M3 NAVIGATION BAR (MOBILE) -->
+        <nav class="bottom-tab-nav" id="bottomTabNav" aria-label="Mobile navigation">
+            <button class="tab-item active" data-view="dashboard" aria-current="page">
+                <span class="tab-pill">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                        <path d="M9 22V12h6v10"></path>
+                    </svg>
+                </span>
+                <span>Dashboard</span>
+            </button>
+            <button class="tab-item" data-view="tokens">
+                <span class="tab-pill">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M8 6h13"></path>
+                        <path d="M8 12h13"></path>
+                        <path d="M8 18h13"></path>
+                        <path d="M3 6h.01"></path>
+                        <path d="M3 12h.01"></path>
+                        <path d="M3 18h.01"></path>
+                    </svg>
+                </span>
+                <span>Queue</span>
+            </button>
+            <button class="tab-item" data-view="analytics">
+                <span class="tab-pill">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z"></path>
+                        <path d="M12 6v6l4 2"></path>
+                    </svg>
+                </span>
+                <span>History</span>
+            </button>
+            <button class="tab-item" data-view="settings">
+                <span class="tab-pill">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path
+                            d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z">
+                        </path>
+                    </svg>
+                </span>
+                <span>Settings</span>
+            </button>
+            <button class="tab-item" data-view="map">
+                <span class="tab-pill">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                        <circle cx="12" cy="10" r="3"></circle>
+                    </svg>
+                </span>
+                <span>Map</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- M3 MODAL BOTTOM SHEET: ISSUE NEW TOKEN -->
+    <div class="sheet-backdrop" id="sheet-add-token" role="dialog" aria-modal="true" aria-labelledby="sheet-token-title">
+        <div class="sheet">
+            <div class="sheet-handle" aria-hidden="true"></div>
+            <div class="sheet-header">
+                <h2 id="sheet-token-title">Issue new token</h2>
+                <button type="button" class="icon-btn-m3" data-sheet-close="sheet-add-token" aria-label="Close">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 6 6 18"></path>
+                        <path d="M6 6l12 12"></path>
+                    </svg>
                 </button>
             </div>
+            <form id="form-add-token" novalidate>
+                <label class="field-label">
+                    Service desk
+                    <div class="field-control">
+                        <select id="sheet-token-service" class="input-field">
+                            <option value="General Enquiry">General Enquiry</option>
+                            <option value="Banking">Banking</option>
+                            <option value="Medical">Medical</option>
+                            <option value="Government">Government</option>
+                            <option value="Utility Bill">Utility Bill</option>
+                        </select>
+                    </div>
+                </label>
+                <label class="field-label">
+                    Token type
+                    <div class="field-control">
+                        <select id="sheet-token-type" class="input-field">
+                            <option value="walkin">Walk-in (W-XXX)</option>
+                            <option value="online">Pre-Booked (A-XXX)</option>
+                        </select>
+                    </div>
+                </label>
+                <label class="field-label">
+                    Alert channel
+                    <div class="field-control">
+                        <select id="sheet-token-channel" class="input-field">
+                            <option value="browser">Browser</option>
+                            <option value="email">Email</option>
+                            <option value="sms">SMS</option>
+                        </select>
+                    </div>
+                </label>
+                <button type="submit" class="btn btn-primary" style="margin-top: 8px;">Issue token</button>
+            </form>
         </div>
-
     </div>
 
-    <!-- Bottom Nav -->
-    <div class="bottom-nav">
-        <button type="button" class="nav-item active" data-view="dashboard" aria-current="page">
-            <span class="nav-icon">📊</span>
-            <span>Queue</span>
-        </button>
-        <button type="button" class="nav-item" data-view="tokens">
-            <span class="nav-icon">📝</span>
-            <span>Tokens</span>
-        </button>
-        <button type="button" class="nav-item" data-view="analytics">
-            <span class="nav-icon">📈</span>
-            <span>Stats</span>
-        </button>
-        <button type="button" class="nav-item" data-view="settings">
-            <span class="nav-icon">⚙️</span>
-            <span>Settings</span>
-        </button>
+    <!-- M3 MODAL BOTTOM SHEET: ADD LOCATION -->
+    <div class="sheet-backdrop" id="sheet-add-location" role="dialog" aria-modal="true" aria-labelledby="sheet-location-title">
+        <div class="sheet">
+            <div class="sheet-handle" aria-hidden="true"></div>
+            <div class="sheet-header">
+                <h2 id="sheet-location-title">Add customer location</h2>
+                <button type="button" class="icon-btn-m3" data-sheet-close="sheet-add-location" aria-label="Close">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 6 6 18"></path>
+                        <path d="M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <form id="form-add-location" novalidate>
+                <label class="field-label">
+                    Token ID
+                    <div class="field-control">
+                        <input id="sheet-location-token" name="tokenId" type="text" class="input-field"
+                            placeholder="e.g. W-001" list="active-token-ids" autocomplete="off" required>
+                        <datalist id="active-token-ids"></datalist>
+                    </div>
+                </label>
+                <label class="field-label">
+                    Address
+                    <div class="field-control">
+                        <textarea id="sheet-location-address" name="address" class="input-field" rows="3"
+                            maxlength="500" placeholder="Street, city, postcode" required></textarea>
+                    </div>
+                </label>
+                <p class="form-error" style="margin:0 0 8px;font-size:0.8125rem;color:var(--md-sys-color-error);"></p>
+                <button type="submit" class="btn btn-primary" style="margin-top: 8px;">Save location</button>
+            </form>
+        </div>
     </div>
 
+    <!-- M3 MODAL BOTTOM SHEET: EDIT ADDRESS -->
+    <div class="sheet-backdrop" id="sheet-edit-address" role="dialog" aria-modal="true" aria-labelledby="sheet-edit-address-title">
+        <div class="sheet">
+            <div class="sheet-handle" aria-hidden="true"></div>
+            <div class="sheet-header">
+                <h2 id="sheet-edit-address-title">Edit address</h2>
+                <button type="button" class="icon-btn-m3" data-sheet-close="sheet-edit-address" aria-label="Close">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 6 6 18"></path>
+                        <path d="M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <form id="form-edit-address" novalidate>
+                <input type="hidden" name="locationId">
+                <label class="field-label">
+                    New address
+                    <div class="field-control">
+                        <textarea name="address" class="input-field" rows="3"
+                            maxlength="500" placeholder="Street, city, postcode" required></textarea>
+                    </div>
+                </label>
+                <p class="form-error" style="margin:0 0 8px;font-size:0.8125rem;color:var(--md-sys-color-error);"></p>
+                <button type="submit" class="btn btn-primary" style="margin-top: 8px;">Update address</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- M3 MODAL DIALOG / BOTTOM SHEET: CONFIRM -->
+    <div class="sheet-backdrop" id="sheet-confirm" role="dialog" aria-modal="true" aria-labelledby="sheet-confirm-title">
+        <div class="sheet">
+            <div class="sheet-handle" aria-hidden="true"></div>
+            <div class="sheet-header">
+                <h2 id="sheet-confirm-title">Confirm action</h2>
+                <button type="button" class="icon-btn-m3" data-sheet-close="sheet-confirm" aria-label="Close">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 6 6 18"></path>
+                        <path d="M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <p id="sheet-confirm-text" style="color: var(--md-sys-color-on-surface-variant); margin-bottom: 20px;">Are you sure?</p>
+            <div class="action-pair">
+                <button type="button" class="btn btn-ghost" data-sheet-close="sheet-confirm">Cancel</button>
+                <button type="button" class="btn btn-primary" id="sheet-confirm-ok">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="overlay" id="overlay"></div>
+
+    <!-- Leaflet JS (must load before app.js which imports map.js) -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="assets/js/main.js"></script>
-    <script type="text/plain">
-        // State
-        let tokens = [
-            { id: 'A-14', type: 'online', service: 'Bank Service', status: 'serving', time: '10:00 AM' },
-            { id: 'A-15', type: 'online', service: 'Bank Service', status: 'waiting', time: '10:05 AM' },
-            { id: 'W-005', type: 'walkin', service: 'General', status: 'waiting', time: '10:12 AM' },
-            { id: 'A-16', type: 'online', service: 'Bank Service', status: 'waiting', time: '10:15 AM' }
-        ];
-
-        let nextWalkIn = 6;
-        let nextOnline = 17;
-        let backendAvailable = false;
-
-        // Init
-        document.addEventListener('DOMContentLoaded', async () => {
-            await loadQueue();
-            updateNextWalkInLabel();
-            initLiveNotifications();
-            document.getElementById('enable-browser-notifications')?.addEventListener('click', enableBrowserNotifications);
-        });
-
-        async function loadQueue() {
-            try {
-                const response = await fetch('/api/queue');
-                if (!response.ok) throw new Error('Queue API unavailable');
-                const data = await response.json();
-                tokens = data.tokens;
-                backendAvailable = true;
-            } catch (error) {
-                // Keep the demo usable when this page is opened directly as a file.
-                backendAvailable = false;
-            }
-            renderTokens();
-        }
-
-        function initLiveNotifications() {
-            if (!backendAvailable || typeof EventSource === 'undefined') return;
-            const events = new EventSource('/api/events');
-            events.addEventListener('queue-updated', event => {
-                tokens = JSON.parse(event.data).tokens;
-                renderTokens();
-                updateDashboardNowServing();
-            });
-            events.addEventListener('notification', event => {
-                const notification = JSON.parse(event.data);
-                if (notification.channel === 'browser') showBrowserNotification(notification.message);
-            });
-        }
-
-        async function enableBrowserNotifications() {
-            if (!('Notification' in window)) {
-                alert('Browser notifications are not supported here.');
-                return;
-            }
-            const permission = await Notification.requestPermission();
-            alert(permission === 'granted' ? 'Browser notifications enabled.' : 'Browser notifications were not enabled.');
-        }
-
-        function showBrowserNotification(message) {
-            if ('Notification' in window && Notification.permission === 'granted') {
-                new Notification('DigiToken Queue Update', { body: message });
-            }
-        }
-
-        function switchAdminTab(viewId, navEl) {
-            // Update Nav
-            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
-            navEl.classList.add('active');
-
-            // Update View
-            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
-            document.getElementById('view-' + viewId).classList.add('active');
-        }
-
-        /* Token Management Logic */
-
-        function renderTokens() {
-            const listEl = document.getElementById('token-list');
-            const countEl = document.getElementById('queue-count');
-
-            if (!listEl) return;
-
-            // Filter out completed for the main list (simulated)
-            const activeTokens = tokens.filter(t => t.status !== 'completed');
-            countEl.innerText = activeTokens.filter(t => t.status === 'waiting').length;
-
-            listEl.innerHTML = activeTokens.map(t => {
-                const isOnline = t.type === 'online';
-                const badgeClass = isOnline ? 'badge-online' : 'badge-walkin';
-                const typeLabel = isOnline ? 'Pre-Booked' : 'Walk-In';
-
-                let actionBtn = '';
-                if (t.status === 'waiting') {
-                    actionBtn = `<button onclick="updateStatus('${t.id}', 'serving')" class="btn btn-outline" style="padding: 5px 10px; font-size: 0.75rem; width: auto;">Serve</button>`;
-                } else if (t.status === 'serving') {
-                    actionBtn = `<button onclick="updateStatus('${t.id}', 'completed')" class="btn btn-primary" style="padding: 5px 10px; font-size: 0.75rem; width: auto; background-color: var(--success-color);">Done</button>`;
-                }
-
-                return `
-                <div class="token-list-item" style="align-items: center;">
-                    <div style="flex: 1;">
-                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
-                            <span style="font-weight: 700; font-size: 1.1rem;">${t.id}</span>
-                            <span class="badge ${badgeClass}">${typeLabel}</span>
-                        </div>
-                        <div style="font-size: 0.8rem; color: var(--text-muted);">
-                            ${t.service} • ${t.time}
-                        </div>
-                    </div>
-                    <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 5px;">
-                        <span class="badge ${t.status === 'serving' ? 'badge-status-serving' : 'badge-status-waiting'}">
-                            ${t.status.charAt(0).toUpperCase() + t.status.slice(1)}
-                        </span>
-                        ${actionBtn}
-                    </div>
-                </div>
-                `;
-            }).join('');
-        }
-
-        async function generateWalkIn() {
-            if (backendAvailable) {
-                const response = await fetch('/api/tokens', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ type: 'walkin', service: 'General Enquiry', channel: 'browser' })
-                });
-                if (response.ok) {
-                    const token = await response.json();
-                    tokens.push(token);
-                    nextWalkIn++;
-                    updateNextWalkInLabel();
-                    renderTokens();
-                    alert(`Token ${token.id} generated!`);
-                    return;
-                }
-            }
-
-            const id = `W-${String(nextWalkIn).padStart(3, '0')}`;
-            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-            const newToken = {
-                id: id,
-                type: 'walkin',
-                status: 'waiting',
-                service: 'General Enquiry',
-                time: time
-            };
-
-            tokens.push(newToken);
-            nextWalkIn++;
-
-            updateNextWalkInLabel();
-            renderTokens();
-
-            // Optional: Show quick feedback
-            alert(`Token ${id} Generated!`);
-        }
-
-        async function simulateOnlineBooking() {
-            if (backendAvailable) {
-                const response = await fetch('/api/tokens', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ type: 'online', service: 'Bank Service', channel: 'browser' })
-                });
-                if (response.ok) {
-                    tokens.push(await response.json());
-                    nextOnline++;
-                    renderTokens();
-                    return;
-                }
-            }
-
-            const id = `A-${nextOnline}`;
-            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-            tokens.push({
-                id: id,
-                type: 'online',
-                status: 'waiting',
-                service: 'Bank Service',
-                time: time
-            });
-            nextOnline++;
-            renderTokens();
-        }
-
-        async function updateStatus(id, newStatus) {
-            const index = tokens.findIndex(t => t.id === id);
-            if (index !== -1) {
-                if (backendAvailable) {
-                    const response = await fetch(`/api/tokens/${encodeURIComponent(id)}/status`, {
-                        method: 'PATCH',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ status: newStatus, channel: 'browser' })
-                    });
-                    if (!response.ok) return alert('Unable to update this token.');
-                    await loadQueue();
-                    updateDashboardNowServing();
-                    return;
-                }
-
-// If serving, ensure no others are serving (simple logic)
-                if (newStatus === 'serving') {
-                    tokens.forEach(t => {
-                        if (t.status === 'serving') t.status = 'completed'; // Auto complete previous
-                    });
-                }
-                tokens[index].status = newStatus;
-                renderTokens();
-                updateDashboardNowServing();
-            }
-        }
-
-        function callNextToken() {
-            // Find first waiting token
-            const nextToken = tokens.find(t => t.status === 'waiting');
-            if (nextToken) {
-                updateStatus(nextToken.id, 'serving');
-                // Optional: visual feedback or sound
-            } else {
-                alert('No tokens waiting in queue.');
-            }
-        }
-
-        function updateDashboardNowServing() {
-            const serving = tokens.find(t => t.status === 'serving');
-            if (serving) {
-                // Update Dashboard View Elements
-                const nowServingNumber = document.querySelector('#view-dashboard .card div:nth-child(2)');
-                if (nowServingNumber) nowServingNumber.innerText = serving.id;
-            }
-        }
-
-        function updateNextWalkInLabel() {
-            const el = document.getElementById('next-walkin');
-            if (el) el.innerText = `W-${String(nextWalkIn).padStart(3, '0')}`;
-        }
-
-    </script>
     <script type="module" src="assets/js/admin/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const profile = JSON.parse(localStorage.getItem('userProfile')) || {};
+            const firstName = profile.firstName || '';
+            const lastName  = profile.lastName  || '';
+            const avatarEl  = document.getElementById('admin-avatar');
+            const nameEl    = document.getElementById('admin-name');
+            const initials  = ((firstName[0] || '') + (lastName[0] || '')).toUpperCase();
+            if (avatarEl) avatarEl.innerText = initials || 'AD';
+            if (nameEl)   nameEl.innerText   = firstName || 'Admin';
+        });
+    </script>
 </body>
 
 </html>

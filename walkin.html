@@ -5,18 +5,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DigiToken - Walk-in</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="icon" href="assets/img/favicon.png" type="image/png">
+    <link rel="icon" href="assets/img/favicon.ico" sizes="any">
     <style>
         .scanner-frame {
             width: min(100%, 360px);
             height: 300px;
-            border: 2px dashed var(--primary-color);
-            border-radius: 20px;
+            border: 2px dashed var(--md-sys-color-primary);
+            border-radius: 24px;
             display: flex;
             align-items: center;
             justify-content: center;
-            background-color: rgba(0, 0, 0, 0.05);
+            background-color: var(--md-sys-color-surface-container);
             position: relative;
             overflow: hidden;
             margin: 20px auto;
@@ -33,9 +35,25 @@
             display: block;
         }
 
-        .scanner-frame.is-active .scanner-message,
-        .scanner-frame.is-active .scan-line {
+        .scanner-frame.is-active .scanner-message {
             display: none;
+        }
+
+        /* Scan line is hidden by default; shown only while camera is active */
+        .scan-line {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: var(--accent-color);
+            box-shadow: 0 0 10px var(--accent-color);
+            animation: scan 2s infinite;
+        }
+
+        .scanner-frame.is-active .scan-line {
+            display: block;
         }
 
         .scanner-message {
@@ -53,17 +71,6 @@
             padding: 12px 18px;
         }
 
-        .scan-line {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 4px;
-            background: var(--accent-color);
-            box-shadow: 0 0 10px var(--accent-color);
-            animation: scan 2s infinite;
-        }
-
         @keyframes scan {
             0% {
                 top: 0;
@@ -79,93 +86,126 @@
             font-weight: 800;
             color: var(--primary-color);
             line-height: 1;
-            text-shadow: 0 0 20px rgba(0, 86, 210, 0.3);
+            text-shadow: 0 0 20px rgba(36, 87, 70, 0.2);
+        }
+
+        @keyframes spin {
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
         }
     </style>
 </head>
 
 <body>
     <nav class="navbar">
-        <a href="index.html" class="nav-brand">🔹 DigiToken</a>
-        <button id="theme-toggle" class="theme-toggle">🌙</button>
+        <a href="index.html" class="nav-brand" style="display: flex; align-items: center; gap: 8px;">
+            <img src="assets/img/logo.png" alt="DigiToken Logo" style="height: 30px; width: 30px; object-fit: contain;">
+            <span style="font-weight: 700;">DigiToken</span>
+        </a>
+        <button id="theme-toggle" class="theme-toggle" role="switch" aria-checked="false" aria-label="Toggle Dark Mode"></button>
     </nav>
 
-    <div class="container flex-center">
+    <div class="container flex-center" style="padding-top: 84px;">
 
         <!-- STEP 1: SCAN -->
         <div id="step-scan" class="flex-col" style="width: 100%; text-align: center;">
             <h2>Scan QR Code</h2>
-            <p style="color: var(--text-muted);">Point your camera at the counter QR code.</p>
+            <p style="color: var(--md-sys-color-on-surface-variant);">Point your camera at the counter QR code.</p>
 
             <div id="scanner-frame" class="scanner-frame">
                 <video id="scanner-video" class="scanner-video" autoplay muted playsinline></video>
                 <div class="scan-line"></div>
                 <div class="scanner-message">
-                    <p id="scanner-status" style="color: var(--text-muted);">Start your camera to scan a counter QR.</p>
-                    <p style="font-size: 0.8rem; opacity: 0.7;">Allow camera access, then point it at a QR code.</p>
+                    <p id="scanner-status" style="color: var(--md-sys-color-on-surface-variant);">Camera is ready to scan.</p>
+                    <p style="font-size: 0.8rem; color: var(--md-sys-color-on-surface-variant); opacity: 0.8;">Allow camera access, then point it at a QR code.</p>
                 </div>
             </div>
 
             <div class="scanner-actions">
-                <button id="start-scanner" class="btn btn-primary" type="button">Start Camera</button>
+                <button id="start-scanner" class="btn btn-primary" type="button">Allow Camera</button>
                 <button id="stop-scanner" class="btn btn-outline" type="button" hidden>Stop Camera</button>
             </div>
+            <button id="simulate-scan" class="btn btn-tonal" type="button" style="width: auto; margin: 12px auto 0;" hidden>Use Demo QR</button>
             <button id="retry-ticket" class="btn btn-ghost" type="button" hidden>Try again</button>
-            <a class="btn btn-ghost" href="dashboard.html" data-back>Cancel</a>
+            <a class="btn btn-ghost" href="dashboard.html" style="width: auto; margin: 8px auto 0;" data-back>Cancel</a>
+        </div>
+
+        <!-- CAMERA PERMISSION PROMPT (M3 DIALOG) -->
+        <div id="camera-permission-modal" class="hidden"
+            role="dialog" aria-modal="true" aria-labelledby="cam-perm-title"
+            style="position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); z-index: 1900; display: flex; align-items: center; justify-content: center; padding: 16px;">
+            <div class="card"
+                style="width: 100%; max-width: 360px; padding: 28px 24px; border-radius: 28px; background: var(--md-sys-color-surface-container-high); text-align: center; box-shadow: var(--md-elevation-3); animation: popIn 0.22s cubic-bezier(0.2, 0, 0, 1);">
+                <div style="width: 56px; height: 56px; background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); border-radius: 9999px; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;" aria-hidden="true">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                        <circle cx="12" cy="13" r="4"></circle>
+                    </svg>
+                </div>
+                <h2 id="cam-perm-title" style="margin-bottom: 8px;">Allow Camera Access?</h2>
+                <p style="font-size: 0.9rem; color: var(--md-sys-color-on-surface-variant); margin-bottom: 20px;">
+                    DigiToken uses your camera to scan the counter QR code and issue your walk-in token.
+                </p>
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                    <button id="allow-camera-btn" type="button" class="btn btn-primary">Allow Camera</button>
+                    <button id="use-demo-from-modal" type="button" class="btn btn-tonal">Use Demo QR</button>
+                    <button id="dismiss-camera-modal" type="button" class="btn btn-ghost">Not Now</button>
+                </div>
+            </div>
         </div>
 
         <!-- STEP 2: PROCESSING -->
         <div id="step-processing" class="flex-col hidden" style="width: 100%; text-align: center;">
-            <div class="flex-center" style="height: 300px;">
-                <!-- Simple CSS Loader -->
+            <div class="flex-center" style="height: 260px;">
                 <div
-                    style="width: 50px; height: 50px; border: 5px solid var(--border-color); border-top-color: var(--primary-color); border-radius: 50%; animation: spin 1s linear infinite;">
+                    style="width: 48px; height: 48px; border: 4px solid var(--md-sys-color-secondary-container); border-top-color: var(--md-sys-color-primary); border-radius: 50%; animation: spin 1s linear infinite;">
                 </div>
-                <style>
-                    @keyframes spin {
-                        100% {
-                            transform: rotate(360deg);
-                        }
-                    }
-                </style>
             </div>
             <h3>Generating Token...</h3>
         </div>
 
-        <!-- STEP 3: TOKEN (MODAL POPUP) -->
+        <!-- STEP 3: TOKEN (M3 DIALOG MODAL) -->
         <div id="step-token" class="hidden"
-            style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.7); z-index: 2000; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(5px);">
+            role="dialog" aria-modal="true" aria-labelledby="walkin-token-title"
+            style="position: fixed; inset: 0; background: rgba(0, 0, 0, 0.48); z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 16px;">
 
             <div class="card"
-                style="width: 90%; max-width: 350px; padding: 40px 20px; border: 3px solid var(--success-color); background: var(--surface-color); text-align: center; box-shadow: 0 10px 40px rgba(3, 152, 85, 0.3); animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);">
+                style="width: 100%; max-width: 360px; padding: 28px 24px; border-radius: 28px; background: var(--md-sys-color-surface-container-high); text-align: center; box-shadow: var(--md-elevation-3); animation: popIn 0.25s cubic-bezier(0.2, 0, 0, 1);">
 
-                <!-- Success Icon -->
                 <div
-                    style="width: 60px; height: 60px; background: var(--success-color); border-radius: 50%; color: white; display: flex; align-items: center; justify-content: center; font-size: 2rem; margin: 0 auto 20px;">
-                    ✓
+                    style="width: 56px; height: 56px; background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); border-radius: 9999px; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;" aria-hidden="true">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
                 </div>
 
-                <h2 style="color: var(--success-color); margin-bottom: 5px;">Token Generated!</h2>
-                <p style="font-weight: 600; color: var(--text-muted);">Your Token Number</p>
+                <h2 id="walkin-token-title" style="color: var(--md-sys-color-on-surface); margin-bottom: 4px;">Token Generated!</h2>
+                <p style="font-size: 0.875rem; color: var(--md-sys-color-on-surface-variant);">Your Token Number</p>
 
-                <div class="big-token" style="color: var(--success-color); text-shadow: none;"></div>
+                <div class="big-token" id="walkin-token-display" style="color: var(--md-sys-color-primary); text-shadow: none; font-size: 4rem;">W-001</div>
 
-                <a href="dashboard.html" class="btn btn-primary">View my ticket</a>
+                <div style="background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); padding: 14px; border-radius: 16px; margin-top: 16px;">
+                    <div id="walkin-pos-text" style="margin-bottom: 4px; font-size: 1.05rem;">
+                        Position: <strong id="walkin-pos-num">1st</strong> in line
+                    </div>
+                    <p style="font-size: 0.85rem; margin: 0; opacity: 0.9;">
+                        Please wait for your number to be called.
+                    </p>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 20px;">
+                    <a href="dashboard.html" class="btn btn-primary">
+                        View in Dashboard
+                    </a>
+                    <a href="index.html" class="btn btn-ghost">
+                        Home
+                    </a>
+                </div>
             </div>
-
-            <style>
-                @keyframes popIn {
-                    0% {
-                        transform: scale(0.5);
-                        opacity: 0;
-                    }
-
-                    100% {
-                        transform: scale(1);
-                        opacity: 1;
-                    }
-                }
-            </style>
         </div>
 
     </div>
@@ -178,26 +218,40 @@
         const scannerStatus = document.getElementById('scanner-status');
         const startScannerButton = document.getElementById('start-scanner');
         const stopScannerButton = document.getElementById('stop-scanner');
+        const simulateScanButton = document.getElementById('simulate-scan');
+        const cameraPermModal = document.getElementById('camera-permission-modal');
+        const allowCameraBtn = document.getElementById('allow-camera-btn');
+        const useDemoFromModalBtn = document.getElementById('use-demo-from-modal');
+        const dismissCameraModalBtn = document.getElementById('dismiss-camera-modal');
         const retryButton = document.getElementById('retry-ticket');
         let scannerStream;
         let scanAnimationFrame;
         let scannerBusy = false;
+        let lastScan;
+        let ticketRequest = newTicketRequestId();
         const qrDetector = 'BarcodeDetector' in window
             ? new BarcodeDetector({ formats: ['qr_code'] })
             : null;
 
         startScannerButton.addEventListener('click', startScanner);
         stopScannerButton.addEventListener('click', stopScanner);
-        let lastScan;
-        const ticketRequest = newTicketRequestId();
-        retryButton.onclick = () => handleScan(lastScan);
-        async function startScanner() {
-            if (!('BarcodeDetector' in window)) {
-                scannerStatus.innerText = 'QR scanning is not supported in this browser.';
-                scannerStatus.innerText += ' Ask staff for help at the counter.';
-                return;
-            }
+        simulateScanButton.addEventListener('click', () => handleScan('digitoken://counter?service=General%20Enquiry'));
 
+        allowCameraBtn?.addEventListener('click', () => {
+            cameraPermModal?.classList.add('hidden');
+            startScanner();
+        });
+        useDemoFromModalBtn?.addEventListener('click', () => {
+            cameraPermModal?.classList.add('hidden');
+            handleScan('digitoken://counter?service=General%20Enquiry');
+        });
+        dismissCameraModalBtn?.addEventListener('click', () => {
+            cameraPermModal?.classList.add('hidden');
+            simulateScanButton.hidden = false;
+        });
+        retryButton.onclick = () => handleScan(lastScan);
+
+        async function initCameraPrompt() {
             if (!navigator.mediaDevices?.getUserMedia) {
                 scannerStatus.innerText = 'Camera access is unavailable.';
                 scannerStatus.innerText += ' Ask staff for help at the counter.';
@@ -205,6 +259,37 @@
             }
 
             try {
+                if (navigator.permissions?.query) {
+                    const status = await navigator.permissions.query({ name: 'camera' });
+                    if (status.state === 'granted') {
+                        startScanner();
+                        return;
+                    }
+                    if (status.state === 'denied') {
+                        scannerStatus.innerText = 'Camera permission is blocked. Allow it in browser settings or use the demo QR.';
+                        simulateScanButton.hidden = false;
+                        return;
+                    }
+                }
+            } catch {
+                // Fallback to showing the M3 camera permission dialog
+            }
+
+            cameraPermModal?.classList.remove('hidden');
+            allowCameraBtn?.focus();
+        }
+
+        document.addEventListener('DOMContentLoaded', initCameraPrompt);
+
+        async function startScanner() {
+            if (!navigator.mediaDevices?.getUserMedia) {
+                scannerStatus.innerText = 'Camera access is unavailable. Use the demo QR instead.';
+                simulateScanButton.hidden = false;
+                return;
+            }
+
+            try {
+                scannerStatus.innerText = 'Requesting camera permission...';
                 scannerStream = await navigator.mediaDevices.getUserMedia({
                     video: { facingMode: { ideal: 'environment' } },
                     audio: false
@@ -213,13 +298,19 @@
                 scannerFrame.classList.add('is-active');
                 startScannerButton.hidden = true;
                 stopScannerButton.hidden = false;
-                scannerStatus.innerText = 'Scanning for a QR code...';
-                scanFrame();
+
+                if (qrDetector) {
+                    scannerStatus.innerText = 'Scanning for a QR code...';
+                    scanFrame();
+                } else {
+                    scannerStatus.innerText = 'Camera active. Auto QR detection is not supported in this browser — tap Use Demo QR.';
+                    simulateScanButton.hidden = false;
+                }
             } catch (error) {
                 scannerStatus.innerText = error.name === 'NotAllowedError'
-                    ? 'Camera permission was denied.'
-                    : 'Could not start the camera.';
-                scannerStatus.innerText += ' Ask staff for help at the counter.';
+                    ? 'Camera permission was denied. Allow camera access or use the demo QR.'
+                    : 'Could not start the camera. Use the demo QR instead.';
+                simulateScanButton.hidden = false;
             }
         }
 
@@ -234,7 +325,8 @@
                     return;
                 }
             } catch (error) {
-                scannerStatus.innerText = 'Unable to read this QR code. Try again.';
+                // Log decode errors but keep scanning — a single bad frame is not fatal
+                console.warn('QR decode error:', error);
             }
             scanAnimationFrame = requestAnimationFrame(scanFrame);
         }
@@ -264,10 +356,29 @@
             lastScan = rawValue;
             try {
                 const ticket = await issueTicket({ type: 'walkin', service, requestId: ticketRequest });
-                document.querySelector('#step-token .big-token').textContent = ticket.id;
+                localStorage.setItem('myTokenId', ticket.id);
+                localStorage.setItem('myToken', JSON.stringify(ticket));
+                document.getElementById('walkin-token-display').textContent = ticket.id;
+                retryButton.hidden = true;
+
+                try {
+                    const qRes = await fetch('/api/queue');
+                    if (qRes.ok) {
+                        const qData = await qRes.json();
+                        const waiting = (qData.tokens || []).filter(item => item.status === 'waiting');
+                        const pos = waiting.findIndex(item => item.id === ticket.id);
+                        const posNum = pos !== -1 ? pos + 1 : 1;
+                        const posSuffix = posNum === 1 ? '1st' : posNum === 2 ? '2nd' : posNum === 3 ? '3rd' : `${posNum}th`;
+                        document.getElementById('walkin-pos-num').textContent = posSuffix;
+                    }
+                } catch (error) {
+                    console.warn('Queue position is temporarily unavailable:', error);
+                }
                 document.getElementById('step-token').classList.remove('hidden');
-            } catch {
-                scannerStatus.textContent = 'Couldn’t issue your ticket. Try again or ask staff at the counter.';
+                document.getElementById('step-token').querySelector('a.btn-primary')?.focus();
+                ticketRequest = newTicketRequestId();
+            } catch (error) {
+                scannerStatus.textContent = error.message || 'Could not issue your ticket. Try again or ask staff at the counter.';
                 retryButton.hidden = false;
                 document.getElementById('step-scan').classList.remove('hidden');
             } finally {

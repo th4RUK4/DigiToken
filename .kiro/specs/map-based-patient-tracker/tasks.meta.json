@@ -1,0 +1,259 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "5.6 Implement the \"Add Location\" and per-record \"Share live link\" UI flows in `app.js`/`map.js`: form posting to `POST /api/locations`, address edit calling `PATCH /api/locations/:id`, and a button calling `POST /api/locations/:id/live-token` that shows the returned shareable URL": [
+      {
+        "executionId": "5c5348af-a055-40d5-a10b-56fb0c226047",
+        "chatSessionId": "sess_edc39d2f-641d-46de-8b62-8fc2cfdc4000",
+        "timestamp": 1796283561118
+      },
+      {
+        "executionId": "5c5348af-a055-40d5-a10b-56fb0c226047",
+        "chatSessionId": "sess_edc39d2f-641d-46de-8b62-8fc2cfdc4000",
+        "timestamp": 1796284448707
+      }
+    ],
+    "1.1 Add `customer_locations` table DDL to `data/schema.sql` and `docs/postgresql-schema.sql` per the design (columns `id`, `token_id`, `address`, `lat`, `lng`, `geocode_status`, `location_token`, `live_lat`, `live_lng`, `live_reported_at`, `created_at`, with `ON DELETE CASCADE` to `tokens` and both indexes)": [
+      {
+        "executionId": "8383da9a-76f1-4f7c-89ed-2bc60180217d",
+        "chatSessionId": "sess_3f4b8def-d991-4633-95c1-992627ab6f4d",
+        "timestamp": 1796284472541
+      },
+      {
+        "executionId": "952a8e30-d3eb-45de-9ff6-c3ed4f8025ba",
+        "chatSessionId": "sess_2af28850-cdda-40e1-b1ce-43137a202485",
+        "timestamp": 1796310526818
+      },
+      {
+        "executionId": "952a8e30-d3eb-45de-9ff6-c3ed4f8025ba",
+        "chatSessionId": "sess_2af28850-cdda-40e1-b1ce-43137a202485",
+        "timestamp": 1796310643540
+      }
+    ],
+    "1.2 Add `initDb()` in `server.js` that creates the table and indexes if absent, called before `server.listen(...)` inside `if (require.main === module)`; errors are logged but do not stop startup": [
+      {
+        "executionId": "8383da9a-76f1-4f7c-89ed-2bc60180217d",
+        "chatSessionId": "sess_3f4b8def-d991-4633-95c1-992627ab6f4d",
+        "timestamp": 1796284472847
+      },
+      {
+        "executionId": "952a8e30-d3eb-45de-9ff6-c3ed4f8025ba",
+        "chatSessionId": "sess_2af28850-cdda-40e1-b1ce-43137a202485",
+        "timestamp": 1796310649931
+      },
+      {
+        "executionId": "952a8e30-d3eb-45de-9ff6-c3ed4f8025ba",
+        "chatSessionId": "sess_2af28850-cdda-40e1-b1ce-43137a202485",
+        "timestamp": 1796310867077
+      }
+    ],
+    "1.3 Implement `rowToLocation(row)` mapper in `server.js` producing the camelCase API shape": [
+      {
+        "executionId": "8383da9a-76f1-4f7c-89ed-2bc60180217d",
+        "chatSessionId": "sess_3f4b8def-d991-4633-95c1-992627ab6f4d",
+        "timestamp": 1796284473078
+      },
+      {
+        "executionId": "952a8e30-d3eb-45de-9ff6-c3ed4f8025ba",
+        "chatSessionId": "sess_2af28850-cdda-40e1-b1ce-43137a202485",
+        "timestamp": 1796310651595
+      },
+      {
+        "executionId": "952a8e30-d3eb-45de-9ff6-c3ed4f8025ba",
+        "chatSessionId": "sess_2af28850-cdda-40e1-b1ce-43137a202485",
+        "timestamp": 1796310869894
+      }
+    ],
+    "1.4 Implement `readLocationStore()` / `writeLocationStore(locations)` JSON fallback helpers over `data/store.json` key `\"customer_locations\"`, using the same field names as the PostgreSQL schema": [
+      {
+        "executionId": "8383da9a-76f1-4f7c-89ed-2bc60180217d",
+        "chatSessionId": "sess_3f4b8def-d991-4633-95c1-992627ab6f4d",
+        "timestamp": 1796284473311
+      },
+      {
+        "executionId": "952a8e30-d3eb-45de-9ff6-c3ed4f8025ba",
+        "chatSessionId": "sess_2af28850-cdda-40e1-b1ce-43137a202485",
+        "timestamp": 1796310652847
+      },
+      {
+        "executionId": "952a8e30-d3eb-45de-9ff6-c3ed4f8025ba",
+        "chatSessionId": "sess_2af28850-cdda-40e1-b1ce-43137a202485",
+        "timestamp": 1796310871612
+      }
+    ],
+    "1.5 Write unit tests for `rowToLocation` (null and non-null optional fields) and the JSON fallback read/write helpers": [
+      {
+        "executionId": "8383da9a-76f1-4f7c-89ed-2bc60180217d",
+        "chatSessionId": "sess_3f4b8def-d991-4633-95c1-992627ab6f4d",
+        "timestamp": 1796284473474
+      }
+    ],
+    "2.1 Implement `geocodeAddress(locationId, address)` in `server.js`: call `https://nominatim.openstreetmap.org/search` with `format=json&limit=1`, a descriptive `User-Agent` header (`DigiToken/1.0`), and update `geocode_status` to `\"ok\"` with coordinates, `\"failed\"` on empty results, or `\"error\"` on network/non-200 failure; always preserve the stored address": [
+      {
+        "executionId": "8383da9a-76f1-4f7c-89ed-2bc60180217d",
+        "chatSessionId": "sess_3f4b8def-d991-4633-95c1-992627ab6f4d",
+        "timestamp": 1796284473712
+      }
+    ],
+    "2.2 Make geocoding fire-and-forget (`geocodeAddress(id, address).catch(console.error)`) so HTTP responses are immediate, with a 30-second overall timeout": [
+      {
+        "executionId": "8383da9a-76f1-4f7c-89ed-2bc60180217d",
+        "chatSessionId": "sess_3f4b8def-d991-4633-95c1-992627ab6f4d",
+        "timestamp": 1796284474050
+      }
+    ],
+    "2.3 Write unit tests for `geocodeAddress` with a mocked `fetch`: empty results → `\"failed\"`, non-200 → `\"error\"`, network throw → `\"error\"`, success → `lat`/`lng` populated and `\"ok\"`": [
+      {
+        "executionId": "8383da9a-76f1-4f7c-89ed-2bc60180217d",
+        "chatSessionId": "sess_3f4b8def-d991-4633-95c1-992627ab6f4d",
+        "timestamp": 1796284474214
+      }
+    ],
+    "3.1 Implement `GET /api/locations` (admin JWT via `requireRole`, returns all records mapped through `rowToLocation`, with JSON fallback on PostgreSQL error)": [
+      {
+        "executionId": "8383da9a-76f1-4f7c-89ed-2bc60180217d",
+        "chatSessionId": "sess_3f4b8def-d991-4633-95c1-992627ab6f4d",
+        "timestamp": 1796284474383
+      }
+    ],
+    "3.2 Implement `POST /api/locations` (admin JWT; validate non-empty `tokenId` and `address` ≤ 500 chars; upsert on `token_id`; return 201/200; trigger background geocoding)": [
+      {
+        "executionId": "8383da9a-76f1-4f7c-89ed-2bc60180217d",
+        "chatSessionId": "sess_3f4b8def-d991-4633-95c1-992627ab6f4d",
+        "timestamp": 1796284474551
+      }
+    ],
+    "3.3 Implement `PATCH /api/locations/:id` (admin JWT; replace address, set `lat`/`lng` to null and `geocode_status` to `\"pending\"`, return 200 with updated record; trigger background geocoding)": [
+      {
+        "executionId": "8383da9a-76f1-4f7c-89ed-2bc60180217d",
+        "chatSessionId": "sess_3f4b8def-d991-4633-95c1-992627ab6f4d",
+        "timestamp": 1796284474755
+      }
+    ],
+    "3.4 Implement `POST /api/locations/:id/live-token` (admin JWT; generate `crypto.randomBytes(32).toString('hex')`, store it, return `{ url: \"<BASE_URL>/track.html?token=<locationToken>\" }`); match this route and `POST /api/locations/live` before the `:id` regex routes": [
+      {
+        "executionId": "8383da9a-76f1-4f7c-89ed-2bc60180217d",
+        "chatSessionId": "sess_3f4b8def-d991-4633-95c1-992627ab6f4d",
+        "timestamp": 1796284474916
+      }
+    ],
+    "3.5 Implement `POST /api/locations/live` (no JWT; validate `location_token` string, `latitude` in [-90, 90], `longitude` in [-180, 180]; 404 for unknown token, 422 with field description for out-of-range values; on success update `live_lat`, `live_lng`, `live_reported_at` and `broadcast(\"location_updated\", { tokenId, lat, lng, timestamp })`)": [
+      {
+        "executionId": "8383da9a-76f1-4f7c-89ed-2bc60180217d",
+        "chatSessionId": "sess_3f4b8def-d991-4633-95c1-992627ab6f4d",
+        "timestamp": 1796284475080
+      }
+    ],
+    "3.6 Write integration tests: `GET /api/locations` returns 401 without JWT and 200 with one; `POST /api/locations/live` with unknown token returns 404; out-of-range coordinates return 422; valid report returns 200 and triggers an SSE `location_updated` event": [
+      {
+        "executionId": "8383da9a-76f1-4f7c-89ed-2bc60180217d",
+        "chatSessionId": "sess_3f4b8def-d991-4633-95c1-992627ab6f4d",
+        "timestamp": 1796284475241
+      }
+    ],
+    "4. Checkpoint - Data layer and API complete": [
+      {
+        "executionId": "8383da9a-76f1-4f7c-89ed-2bc60180217d",
+        "chatSessionId": "sess_3f4b8def-d991-4633-95c1-992627ab6f4d",
+        "timestamp": 1796284475412
+      }
+    ],
+    "5.1 Add the `view-map` section to `admin.html` (map container, `#map-error` banner, unresolved sidebar `#map-unresolved`), load Leaflet 1.9.4 CSS/JS from CDN, and add Map buttons with `data-view=\"map\"` to the sidebar and bottom tab bar": [
+      {
+        "executionId": "8383da9a-76f1-4f7c-89ed-2bc60180217d",
+        "chatSessionId": "sess_3f4b8def-d991-4633-95c1-992627ab6f4d",
+        "timestamp": 1796284475575
+      }
+    ],
+    "5.2 Add `map: 'Patient Map'` to `VIEW_TITLES` in `navigation.js` so `switchAdminTab('map')` activates the view": [
+      {
+        "executionId": "8383da9a-76f1-4f7c-89ed-2bc60180217d",
+        "chatSessionId": "sess_3f4b8def-d991-4633-95c1-992627ab6f4d",
+        "timestamp": 1796284476055
+      }
+    ],
+    "5.3 Add location endpoints to `ENDPOINTS` in `constants.js` (`locations`, `locationLive`, `locationLiveToken(id)`)": [
+      {
+        "executionId": "8383da9a-76f1-4f7c-89ed-2bc60180217d",
+        "chatSessionId": "sess_3f4b8def-d991-4633-95c1-992627ab6f4d",
+        "timestamp": 1796284476218
+      },
+      {
+        "executionId": "952a8e30-d3eb-45de-9ff6-c3ed4f8025ba",
+        "chatSessionId": "sess_2af28850-cdda-40e1-b1ce-43137a202485",
+        "timestamp": 1796310527803
+      },
+      {
+        "executionId": "952a8e30-d3eb-45de-9ff6-c3ed4f8025ba",
+        "chatSessionId": "sess_2af28850-cdda-40e1-b1ce-43137a202485",
+        "timestamp": 1796310644312
+      }
+    ],
+    "5.4 Create `assets/js/admin/map.js` with `initMap()` (Leaflet init with OSM tiles, try/catch showing `#map-error` and hiding the map div on failure), `loadLocationPins()` (fetch `GET /api/locations` with admin JWT), `renderPins()` (address markers for `geocodeStatus === \"ok\"`, live markers when `locationToken` and live coordinates exist), `renderUnresolved()` (sidebar list for `\"failed\"`/`\"error\"` records), `buildPopup()` (tokenId, address, queue status), and `handleLocationUpdatedEvent()` (move or create live pins)": [
+      {
+        "executionId": "8383da9a-76f1-4f7c-89ed-2bc60180217d",
+        "chatSessionId": "sess_3f4b8def-d991-4633-95c1-992627ab6f4d",
+        "timestamp": 1796284476450
+      }
+    ],
+    "5.5 Wire `initMap()` lazily in `app.js` on tab switch to the map view, and register the `location_updated` SSE listener in `notifications.js` inside `initLiveNotifications`, forwarding parsed payloads to `handleLocationUpdatedEvent`": [
+      {
+        "executionId": "8383da9a-76f1-4f7c-89ed-2bc60180217d",
+        "chatSessionId": "sess_3f4b8def-d991-4633-95c1-992627ab6f4d",
+        "timestamp": 1796284476618
+      }
+    ],
+    "5.7 Write unit tests for `renderPins`, `renderUnresolved`, and `buildPopup` with mixed `geocodeStatus` arrays (use a DOM stub or JSDOM-free pure-function refactor where needed)": [
+      {
+        "executionId": "8383da9a-76f1-4f7c-89ed-2bc60180217d",
+        "chatSessionId": "sess_3f4b8def-d991-4633-95c1-992627ab6f4d",
+        "timestamp": 1796284476784
+      }
+    ],
+    "6.1 Create `track.html` at the project root: read `?token=` from the query string, show a consent prompt with a \"Share location\" button, and verify it is served by the existing `serveStatic` without allow-list changes": [
+      {
+        "executionId": "8383da9a-76f1-4f7c-89ed-2bc60180217d",
+        "chatSessionId": "sess_3f4b8def-d991-4633-95c1-992627ab6f4d",
+        "timestamp": 1796284476951
+      },
+      {
+        "executionId": "952a8e30-d3eb-45de-9ff6-c3ed4f8025ba",
+        "chatSessionId": "sess_2af28850-cdda-40e1-b1ce-43137a202485",
+        "timestamp": 1796310528176
+      },
+      {
+        "executionId": "952a8e30-d3eb-45de-9ff6-c3ed4f8025ba",
+        "chatSessionId": "sess_2af28850-cdda-40e1-b1ce-43137a202485",
+        "timestamp": 1796310645245
+      }
+    ],
+    "6.2 Implement consent logic: on grant, use `navigator.geolocation.watchPosition` (fallback `setInterval` + `getCurrentPosition`) posting to `POST /api/locations/live` at most every 30 seconds (`lastSentAt` guard); on permission denial show \"Location sharing was not activated\" and stop; if `navigator.geolocation` is absent show \"Live location sharing is unavailable on this device\"": [
+      {
+        "executionId": "8383da9a-76f1-4f7c-89ed-2bc60180217d",
+        "chatSessionId": "sess_3f4b8def-d991-4633-95c1-992627ab6f4d",
+        "timestamp": 1796284477120
+      }
+    ],
+    "7.1 Write integration tests: server startup creates `customer_locations` when absent (against a test PostgreSQL instance or by asserting `initDb` DDL execution); deleting a `tokens` row cascades to delete its Customer Location Record (or the equivalent application-level check in the JSON fallback)": [
+      {
+        "executionId": "8383da9a-76f1-4f7c-89ed-2bc60180217d",
+        "chatSessionId": "sess_3f4b8def-d991-4633-95c1-992627ab6f4d",
+        "timestamp": 1796284477279
+      }
+    ],
+    "7.2 Write an integration test for geocoding being triggered on save: submit `POST /api/locations` with a non-empty address and verify `geocodeAddress` is invoked (mock Nominatim) and `geocode_status` transitions from `\"pending\"`": [
+      {
+        "executionId": "8383da9a-76f1-4f7c-89ed-2bc60180217d",
+        "chatSessionId": "sess_3f4b8def-d991-4633-95c1-992627ab6f4d",
+        "timestamp": 1796284477448
+      }
+    ],
+    "8. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "8383da9a-76f1-4f7c-89ed-2bc60180217d",
+        "chatSessionId": "sess_3f4b8def-d991-4633-95c1-992627ab6f4d",
+        "timestamp": 1796284477611
+      }
+    ]
+  }
+}

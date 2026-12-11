@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DigiToken - Share Location</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="icon" href="assets/img/favicon.png" type="image/png">
+    <link rel="icon" href="assets/img/favicon.ico" sizes="any">
+    <style>
+        .track-card {
+            width: 100%;
+            max-width: 400px;
+            padding: 32px 28px;
+            border-radius: 28px;
+            background: var(--md-sys-color-surface-container-high);
+            text-align: center;
+            box-shadow: var(--md-elevation-3);
+        }
+
+        .track-icon {
+            width: 64px;
+            height: 64px;
+            background: var(--md-sys-color-primary-container);
+            color: var(--md-sys-color-on-primary-container);
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+        }
+
+        .track-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--md-sys-color-on-surface);
+            margin-bottom: 8px;
+        }
+
+        .track-subtitle {
+            font-size: 0.9rem;
+            color: var(--md-sys-color-on-surface-variant);
+            margin-bottom: 28px;
+            line-height: 1.5;
+        }
+
+        .track-message {
+            padding: 16px;
+            border-radius: 16px;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            margin-top: 16px;
+        }
+
+        .track-message.info {
+            background: var(--md-sys-color-secondary-container);
+            color: var(--md-sys-color-on-secondary-container);
+        }
+
+        .track-message.warn {
+            background: var(--md-sys-color-error-container, #fce8e6);
+            color: var(--md-sys-color-on-error-container, #410e0b);
+        }
+
+        .track-message.success {
+            background: var(--md-sys-color-primary-container);
+            color: var(--md-sys-color-on-primary-container);
+        }
+
+        #btn-consent {
+            width: 100%;
+            margin-bottom: 12px;
+        }
+
+        .token-display {
+            font-size: 0.75rem;
+            color: var(--md-sys-color-on-surface-variant);
+            opacity: 0.6;
+            margin-top: 20px;
+            word-break: break-all;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="index.html" class="nav-brand" style="display: flex; align-items: center; gap: 8px;">
+            <img src="assets/img/logo.png" alt="DigiToken Logo" style="height: 30px; width: 30px; object-fit: contain;">
+            <span style="font-weight: 700;">DigiToken</span>
+        </a>
+        <button id="theme-toggle" class="theme-toggle" role="switch" aria-checked="false" aria-label="Toggle Dark Mode"></button>
+    </nav>
+
+    <div class="container flex-center" style="padding-top: 100px; padding-bottom: 40px;">
+        <div class="track-card">
+
+            <!-- Icon -->
+            <div class="track-icon" aria-hidden="true">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                    <circle cx="12" cy="10" r="3"></circle>
+                </svg>
+            </div>
+
+            <!-- Consent prompt (default view) -->
+            <div id="view-consent">
+                <h1 class="track-title">Share Your Location</h1>
+                <p class="track-subtitle">
+                    Your care team has requested your live location to assist with your visit.
+                    Your position is shared only while this page is open and is used solely for
+                    coordination purposes.
+                </p>
+
+                <button id="btn-consent" class="btn btn-primary" type="button">
+                    Share location
+                </button>
+                <a href="index.html" class="btn btn-ghost" style="width: 100%;">Not now</a>
+            </div>
+
+            <!-- Status message (shown after interaction) -->
+            <div id="view-status" class="hidden">
+                <div id="status-message" class="track-message info" role="status" aria-live="polite"></div>
+            </div>
+
+            <!-- Token reference (always visible for diagnostics, visually subtle) -->
+            <p class="token-display" id="token-display" aria-hidden="true"></p>
+
+        </div>
+    </div>
+
+    <script src="assets/js/main.js"></script>
+    <script>
+        // --- Token capture ---
+        const token = new URLSearchParams(location.search).get('token') || '';
+
+        // Show truncated token reference for support tracing (not sensitive on its own)
+        const tokenDisplay = document.getElementById('token-display');
+        if (token) {
+            tokenDisplay.textContent = 'Ref: ' + token.slice(0, 8) + '…';
+        } else {
+            tokenDisplay.textContent = 'No tracking token found in this link.';
+        }
+
+        // --- UI helpers ---
+        function showStatus(message, type) {
+            document.getElementById('view-consent').classList.add('hidden');
+            const viewStatus = document.getElementById('view-status');
+            const msgEl = document.getElementById('status-message');
+            msgEl.textContent = message;
+            msgEl.className = 'track-message ' + (type || 'info');
+            viewStatus.classList.remove('hidden');
+        }
+
+        // --- Consent button ---
+        document.getElementById('btn-consent').addEventListener('click', function () {
+            if (!token) {
+                showStatus(
+                    'This link is missing a tracking token. Please use the link provided by your care team.',
+                    'warn'
+                );
+                return;
+            }
+            startTracking();
+        });
+
+        // --- Geolocation stub (full logic implemented in task 6.2) ---
+        const MIN_INTERVAL_MS = 30_000;
+        let lastSentAt = 0;
+
+        function startTracking() {
+            if (!navigator.geolocation) {
+                showStatus('Live location sharing is unavailable on this device.', 'warn');
+                return;
+            }
+
+            showStatus('Requesting location permission…', 'info');
+
+            navigator.geolocation.watchPosition(
+                onPosition,
+                onError,
+                { enableHighAccuracy: true, maximumAge: 25_000 }
+            );
+        }
+
+        function onPosition(pos) {
+            // Guard: enforce minimum reporting interval (full send logic in task 6.2)
+            const now = Date.now();
+            if (now - lastSentAt < MIN_INTERVAL_MS) return;
+            lastSentAt = now;
+
+            // Stub: location obtained — reporting to be wired in task 6.2
+            console.debug('[track] position obtained', pos.coords.latitude, pos.coords.longitude);
+            showStatus('Location sharing is active. Keep this page open.', 'success');
+        }
+
+        function onError(err) {
+            if (err.code === err.PERMISSION_DENIED) {
+                showStatus('Location sharing was not activated.', 'warn');
+            } else {
+                showStatus('Unable to retrieve your location. Please try again.', 'warn');
+            }
+        }
+    </script>
+</body>
+
+</html>
