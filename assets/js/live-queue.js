@@ -3,7 +3,8 @@ function watchQueue(render) {
     const events = new EventSource('/api/events');
     let lastUpdated;
     events.addEventListener('queue-updated', event => {
-        render(JSON.parse(event.data).tokens);
+        const snapshot = JSON.parse(event.data);
+        render(snapshot.tokens, snapshot.estimates || {});
         lastUpdated = new Date().toLocaleTimeString();
         status.textContent = 'Live · Updated ' + lastUpdated;
     });

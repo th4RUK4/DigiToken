@@ -148,9 +148,17 @@
     <script src="assets/js/live-queue.js"></script>
     <script>
         watchQueue(tokens => {
-            const serving = tokens.find(ticket => ticket.status === 'serving');
-            document.querySelector('.huge-token').textContent = serving?.id || '—';
-            document.querySelector('.counter-info').textContent = serving ? 'Counter 1' : 'Counter idle';
+            const serving = tokens.filter(ticket => ticket.status === 'serving');
+            const panel = document.querySelector('.main-panel');
+            panel.querySelectorAll('.service-call').forEach(row => row.remove());
+            document.querySelector('.huge-token').textContent = serving[0]?.id || '—';
+            document.querySelector('.counter-info').textContent = serving.length ? 'Counter ' + (serving[0].counter || 1) : 'Counters idle';
+            for (const ticket of serving.slice(1)) {
+                const row = document.createElement('div');
+                row.className = 'service-call next-item';
+                row.textContent = ticket.id + ' → Counter ' + ticket.counter;
+                panel.append(row);
+            }
             const list = document.querySelector('#upcoming');
             const waiting = tokens.filter(ticket => ticket.status === 'waiting');
             list.textContent = waiting.length ? '' : 'No tickets waiting';

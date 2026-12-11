@@ -32,10 +32,25 @@
 
     <div class="container container-dashboard">
 
-        <h2>Your queue ticket</h2>
+        <h2>Your ticket wallet</h2>
         <section class="card space-y-4" aria-live="polite">
+            <label for="tickets">Tickets on this device</label>
+            <select id="tickets" class="input-field"></select>
             <h3 id="ticket-id"></h3>
             <p id="ticket-status">Checking queue…</p>
+            <button class="btn btn-outline" id="check-in" hidden>Check in at the counter</button>
+            <label id="recovery" hidden>Private recovery link · save this to manage your ticket on another device
+                <input id="recovery-link" class="input-field" readonly>
+            </label>
+            <form id="manage" class="space-y-4" hidden>
+                <label for="new-time">New appointment · 09:00–11:45, every 15 minutes</label>
+                <input type="datetime-local" id="new-time" step="900" class="input-field" required>
+                <button class="btn btn-outline">Change time</button>
+                <button type="button" class="btn btn-ghost" id="cancel">Cancel booking</button>
+            </form>
+            <button type="button" id="reminders" class="btn btn-outline"></button>
+            <p>Keep this wallet open for reminders.</p>
+            <p id="wallet-message" role="status"></p>
             <p id="connection" role="status"></p>
         </section>
         <a href="service.html" class="btn btn-primary">Book a visit</a>
@@ -64,20 +79,6 @@
 
     <script src="assets/js/main.js"></script>
     <script src="assets/js/live-queue.js"></script>
-    <script>
-        watchQueue(tokens => {
-            const ticket = tokens.find(item => item.id === localStorage.getItem('digitoken_ticket'));
-            document.querySelector('#ticket-id').textContent = ticket?.id || '';
-            const waiting = tokens.filter(item => item.status === 'waiting');
-            const states = {
-                scheduled: 'Scheduled for ' + (ticket?.appointment || '').replace('T', ' at '),
-                waiting: 'Waiting · Position ' + (waiting.indexOf(ticket) + 1),
-                serving: 'Proceed to counter 1',
-                completed: 'Visit completed',
-                'no-show': 'Marked as no-show · Speak to the counter staff'
-            };
-            document.querySelector('#ticket-status').textContent = ticket ? ticket.service + ' · ' + states[ticket.status] : 'No active ticket on this device.';
-        });
-    </script>
+    <script src="assets/js/wallet.js"></script>
 </body>
 </html>

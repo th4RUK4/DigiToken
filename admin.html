@@ -334,13 +334,15 @@
     <div class="container" style="padding-top: 80px; height: auto;">
 
         <!-- DASHBOARD VIEW -->
+        <label for="work-counter">Working counter</label>
+        <input type="number" id="work-counter" class="input-field" min="1" max="99" value="1">
         <div id="view-dashboard" class="view-section active">
             <h2 style="margin-bottom: 15px;">Queue Control</h2>
 
             <div class="card" style="text-align: center; border-color: var(--primary-color); margin-bottom: 20px;">
                 <div style="color: var(--text-muted); font-size: 0.9rem;">Now Serving</div>
                 <div id="now-serving-token" style="font-size: 3.5rem; font-weight: 800; color: var(--primary-color);">—</div>
-                <div style="color: var(--success-color); font-weight: 600;">Counter 1</div>
+                <div style="color: var(--success-color); font-weight: 600;" id="counter-label">Counter 1</div>
             </div>
 
             <div class="queue-control">
@@ -390,6 +392,8 @@
                 </div>
             </div>
 
+            <label for="ticket-search">Search ticket number, service or appointment time</label>
+            <input id="ticket-search" class="input-field" type="search" placeholder="e.g. A-015 or 10:30">
             <div id="token-list" class="space-y-4">
                 <!-- Tokens will be injected here via JS -->
                 <div class="card" style="text-align: center; padding: 30px; color: var(--text-muted);">
@@ -493,6 +497,16 @@
         <!-- SETTINGS VIEW -->
         <div id="view-settings" class="view-section">
             <h2 style="margin-bottom: 15px;">System Settings</h2>
+            <form class="card space-y-4" id="counter-settings">
+                <label for="counter-services">Services at the working counter</label>
+                <input id="counter-services" class="input-field" placeholder="Banking, Medical">
+                <p>Enter service names separated by commas. Use * for all services or leave empty to close this counter.</p>
+                <button class="btn btn-outline">Save counter services</button>
+            </form>
+            <details class="card"><summary>Appointment check-in QR</summary>
+                <img src="assets/img/check-in.svg" width="180" height="180" style="background:white" alt="Appointment check-in QR">
+                <p>Scan with DigiToken at the counter, then select your appointment.</p>
+            </details>
             <div class="card space-y-6">
                 <div>
                     <h4 style="margin-bottom: 10px;">Notifications</h4>

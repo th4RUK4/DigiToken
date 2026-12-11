@@ -5,6 +5,7 @@ export const state = {
         { id: 'W-005', type: 'walkin', service: 'General', status: 'waiting', time: '10:12 AM' },
         { id: 'A-16', type: 'online', service: 'Bank Service', status: 'waiting', time: '10:15 AM' }
     ],
+    counters: [{ id: 1, services: ['*'] }],
     nextWalkIn: 6,
     nextOnline: 17,
     backendAvailable: false
@@ -16,6 +17,7 @@ export async function loadQueue() {
         if (!response.ok) throw new Error('Queue API unavailable');
         const data = await response.json();
         state.tokens = data.tokens;
+        state.counters = data.counters;
         state.backendAvailable = true;
     } catch {
         // Keep the demo usable when this page is opened directly as a file.

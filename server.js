@@ -15,6 +15,7 @@ const STORE_PATH = process.env.STORE_PATH || path.join(ROOT, 'data', 'store.json
 const clients = new Set();
 
 const MIME_TYPES = {
+  '.svg': 'image/svg+xml',
   '.css': 'text/css; charset=utf-8',
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -318,7 +319,7 @@ let appointmentTimer;
 
 function scheduleAppointments(tokens) {
   clearTimeout(appointmentTimer);
-  const times = tokens.filter(ticket => ticket.status === 'scheduled').map(ticket => Date.parse(ticket.appointment));
+  const times = tokens.filter(ticket => ticket.status === 'scheduled' && ticket.checkedInAt).map(ticket => Date.parse(ticket.appointment));
   if (!times.length) return;
   const delay = Math.min(...times) - Date.now();
   appointmentTimer = setTimeout(() => {
@@ -331,14 +332,97 @@ function scheduleAppointments(tokens) {
 
 async function activateAppointments() {
   const store = await readStore();
-  const due = store.tokens.filter(ticket => ticket.status === 'scheduled' && Date.parse(ticket.appointment) <= Date.now());
+  const due = store.tokens.filter(ticket => ticket.status === 'scheduled' && ticket.checkedInAt && Date.parse(ticket.appointment) <= Date.now());
   if (due.length) {
     for (const ticket of due) ticket.status = 'waiting';
     store.tokens = store.tokens.filter(ticket => !due.includes(ticket)).concat(due);
     await writeStore(store);
-    broadcast('queue-updated', { tokens: store.tokens });
+    broadcast('queue-updated', queueSnapshot(store));
   }
   scheduleAppointments(store.tokens);
+}
+
+function countersFor(store) {
+  return store.counters || [{ id: 1, services: ['*'] }];
+}
+
+function queueSnapshot(store) {
+  const counters = countersFor(store);
+  return { tokens: store.tokens, counters, estimates: estimateWaits(store.tokens, counters) };
+}
+
+// Replay the waiting line against the counters that can handle each service.
+function estimateWaits(tokens, counters, now = Date.now()) {
+  const samples = new Map();
+  const finished = tokens.filter(ticket => ticket.startedAt && ticket.completedAt && ticket.status === 'completed')
+    .sort((a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt));
+  for (const ticket of finished) {
+    const minutes = (Date.parse(ticket.completedAt) - Date.parse(ticket.startedAt)) / 60000;
+    if (!(minutes > 0)) continue;
+    const values = samples.get(ticket.service) || [];
+    if (values.length < 20) values.push(minutes);
+    samples.set(ticket.service, values);
+  }
+  function duration(service) {
+    const values = samples.get(service);
+    if (!values || values.length < 3) return null;
+    const sorted = [...values].sort((a, b) => a - b);
+    return [sorted[Math.floor((sorted.length - 1) * 0.25)], sorted[Math.ceil((sorted.length - 1) * 0.75)]];
+  }
+  const lanes = counters.filter(counter => counter.services.length).map(counter => {
+    const active = tokens.find(ticket => ticket.status === 'serving' && (ticket.counter || 1) === counter.id);
+    let free = [0, 0];
+    if (active) {
+      const elapsed = (now - Date.parse(active.startedAt)) / 60000;
+      free = Number.isFinite(elapsed) ? duration(active.service)?.map(t => Math.max(0, t - elapsed)) : null;
+    }
+    return { counter, free };
+  });
+  const estimates = {};
+  for (const ticket of tokens.filter(item => item.status === 'waiting')) {
+    const eligible = lanes.filter(lane => accepts(lane.counter, ticket));
+    if (!eligible.length) continue;
+    const known = eligible.filter(lane => lane.free).sort((a, b) => a.free[1] - b.free[1]);
+    if (!known.length) continue;
+    const lane = known[0];
+    const serviceTime = duration(ticket.service);
+    if (serviceTime && known.length === eligible.length) {
+      estimates[ticket.id] = [Math.floor(lane.free[0]), Math.ceil(lane.free[1])];
+    }
+    lane.free = serviceTime && lane.free.map((time, i) => time + serviceTime[i]);
+  }
+  return estimates;
+}
+
+function startService(store, ticket, counter) {
+  const current = store.tokens.find(item => item.status === 'serving' && (item.counter || 1) === counter);
+  if (current) {
+    current.status = 'completed';
+    current.completedAt = new Date().toISOString();
+  }
+  ticket.counter = counter;
+  ticket.status = 'serving';
+  ticket.startedAt = new Date().toISOString();
+}
+
+function accepts(counter, ticket) {
+  return counter && (counter.services.includes('*') || counter.services.includes(ticket.service));
+}
+
+function appointmentProblem(store, value, service, excludeId) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T(09|10|11):(00|15|30|45)$/.test(value) ||
+      !Number.isFinite(Date.parse(value)) || Date.parse(value) <= Date.now() ||
+      new Date(value).getDate() !== Number(value.slice(8, 10))) {
+    return { status: 400, message: 'Choose a future 15-minute slot from 09:00 to 11:45.' };
+  }
+  if (store.tokens.some(t => t.id !== excludeId && t.status !== 'cancelled' && t.service === service && t.appointment === value)) {
+    return { status: 409, message: 'This appointment is already booked.' };
+  }
+}
+
+function ownsTicket(store, id, key) {
+  if (typeof key !== 'string' || !/^[a-f0-9]{32}$/.test(key)) return false;
+  return store.ownerHashes?.[id] === crypto.createHash('sha256').update(key).digest('hex');
 }
 
 async function routeApi(request, response, pathname, body) {
@@ -373,7 +457,7 @@ async function routeApi(request, response, pathname, body) {
   }
 
   if (request.method === 'GET' && pathname === '/api/queue') {
-    return sendJson(response, 200, { tokens: store.tokens });
+    return sendJson(response, 200, queueSnapshot(store));
   }
 
   if (request.method === 'GET' && pathname === '/api/notifications') {
@@ -388,7 +472,7 @@ async function routeApi(request, response, pathname, body) {
     });
     response.write('retry: 5000\n\n');
     clients.add(response);
-    response.write(`event: queue-updated\ndata: ${JSON.stringify({ tokens: store.tokens })}\n\n`);
+    response.write(`event: queue-updated\ndata: ${JSON.stringify(queueSnapshot(store))}\n\n`);
     request.on('close', () => clients.delete(response));
     return;
   }
@@ -403,16 +487,9 @@ async function routeApi(request, response, pathname, body) {
     const previousId = store.ticketRequests?.[body.requestId];
     if (previousId) return sendJson(response, 200, store.tokens.find(ticket => ticket.id === previousId));
     if (body.appointment !== undefined) {
-      const value = body.appointment;
-      if (body.type !== 'online' || typeof value !== 'string' ||
-          !/^\d{4}-\d{2}-\d{2}T(09|10|11):(00|15|30|45)$/.test(value) ||
-          !Number.isFinite(Date.parse(value)) || Date.parse(value) <= Date.now() ||
-          new Date(value).getDate() !== Number(value.slice(8, 10))) {
-        return sendJson(response, 400, { error: 'Choose a valid future appointment' });
-      }
-      if (store.tokens.some(ticket => ticket.appointment === value && ticket.service === body.service.trim())) {
-        return sendJson(response, 409, { error: 'This appointment is already booked' });
-      }
+      const problem = appointmentProblem(store, body.appointment, body.service.trim());
+      if (body.type !== 'online') return sendJson(response, 400, { error: 'Appointments are for online bookings' });
+      if (problem) return sendJson(response, problem.status, { error: problem.message });
     }
     const prefix = body.type === 'walkin' ? 'W' : 'A';
     const sequence = getNextTokenSequence(store.tokens, prefix);
@@ -431,11 +508,83 @@ async function routeApi(request, response, pathname, body) {
       store.ticketRequests ||= {};
       store.ticketRequests[body.requestId] = token.id;
     }
+    if (typeof body.ownerKey === 'string' && /^[a-f0-9]{32}$/.test(body.ownerKey)) {
+      store.ownerHashes ||= {};
+      store.ownerHashes[token.id] = crypto.createHash('sha256').update(body.ownerKey).digest('hex');
+    }
     store.tokens.push(token);
     await createNotification(store, token.id, `Token ${token.id} was created (${token.status}).`, body.channel);
     scheduleAppointments(store.tokens);
-    broadcast('queue-updated', { tokens: store.tokens });
+    broadcast('queue-updated', queueSnapshot(store));
     return sendJson(response, 201, token);
+  }
+
+  if (pathname === '/api/tickets/recover' && request.method === 'POST') {
+    if (!ownsTicket(store, body?.id, body?.ownerKey)) return sendJson(response, 403, { error: 'Invalid recovery link' });
+    return sendJson(response, 200, { id: body.id });
+  }
+
+  const counterPath = pathname.match(/^\/api\/counters\/([1-9]\d?)\/(services|next)$/);
+  if (counterPath && request.method === 'POST') {
+    if (!requireRole(request, response, 'admin')) return;
+    const id = Number(counterPath[1]);
+    const counters = countersFor(store);
+    const counter = counters.find(item => item.id === id);
+    if (counterPath[2] === 'services') {
+      if (!Array.isArray(body?.services) || body.services.length > 50 ||
+          !body.services.every(service => typeof service === 'string' && service.trim() && service.length <= 100)) {
+        return sendJson(response, 400, { error: 'Enter a valid service list' });
+      }
+      const services = [...new Set(body.services.map(service => service.trim()))];
+      const current = store.tokens.find(item => item.status === 'serving' && (item.counter || 1) === id);
+      if (current && !accepts({ services }, current)) return sendJson(response, 409, { error: 'Finish the current ticket before changing these services' });
+      store.counters = counters.filter(item => item.id !== id).concat({ id, services });
+      await writeStore(store);
+    } else {
+      const ticket = store.tokens.find(item => item.status === 'waiting' && accepts(counter, item));
+      if (!ticket) return sendJson(response, 409, { error: 'No eligible tickets waiting' });
+      startService(store, ticket, id);
+      await createNotification(store, ticket.id, ticket.id + ' · Proceed to counter ' + id, 'browser');
+    }
+    broadcast('queue-updated', queueSnapshot(store));
+    return sendJson(response, 200, queueSnapshot(store));
+  }
+
+  const change = pathname.match(/^\/api\/tokens\/([\w-]+)\/(cancel|reschedule)$/);
+  if (change && request.method === 'POST') {
+    const [, id, action] = change;
+    if (!ownsTicket(store, id, body?.ownerKey)) return sendJson(response, 403, { error: 'Private ticket link required' });
+    const ticket = store.tokens.find(item => item.id === id);
+    if (ticket.status !== 'scheduled' || ticket.checkedInAt) return sendJson(response, 409, { error: 'Only appointments before check-in can be changed.' });
+    if (action === 'cancel') ticket.status = 'cancelled';
+    else {
+      const problem = appointmentProblem(store, body.appointment, ticket.service, id);
+      if (problem) return sendJson(response, problem.status, { error: problem.message });
+      ticket.appointment = body.appointment;
+    }
+    await writeStore(store);
+    scheduleAppointments(store.tokens);
+    broadcast('queue-updated', queueSnapshot(store));
+    return sendJson(response, 200, ticket);
+  }
+
+  const checkIn = pathname.match(/^\/api\/tokens\/([\w-]+)\/check-in$/);
+  if (checkIn && request.method === 'POST') {
+    const id = checkIn[1];
+    if (!ownsTicket(store, id, body?.ownerKey) && !requireRole(request, response, 'admin')) return;
+    const ticket = store.tokens.find(item => item.id === id);
+    if (!ticket) return sendJson(response, 404, { error: 'Ticket not found' });
+    if (ticket.checkedInAt) return sendJson(response, 200, ticket);
+    if (ticket.status !== 'scheduled') return sendJson(response, 409, { error: 'Only scheduled visits need check-in' });
+    ticket.checkedInAt = new Date().toISOString();
+    if (Date.parse(ticket.appointment) <= Date.now()) {
+      ticket.status = 'waiting';
+      store.tokens = store.tokens.filter(item => item !== ticket).concat(ticket);
+    }
+    await writeStore(store);
+    scheduleAppointments(store.tokens);
+    broadcast('queue-updated', queueSnapshot(store));
+    return sendJson(response, 200, ticket);
   }
 
   const statusMatch = pathname.match(/^\/api\/tokens\/([^/]+)\/status$/);
@@ -451,18 +600,23 @@ async function routeApi(request, response, pathname, body) {
     if (body.status === 'no-show' && token.status !== 'serving') {
       return sendJson(response, 409, { error: 'Ticket is no longer being served' });
     }
+    const counter = Number(body.counter ?? 1);
     if (body.status === 'serving') {
-      store.tokens.forEach(item => {
-        if (item.status === 'serving') item.status = 'completed';
-      });
+      if (token.status !== 'waiting' || !accepts(countersFor(store).find(item => item.id === counter), token)) {
+        return sendJson(response, 409, { error: 'This ticket cannot be called at this counter' });
+      }
+      startService(store, token, counter);
+    } else {
+      if (body.counter !== undefined && (token.counter || 1) !== counter) return sendJson(response, 409, { error: 'Ticket belongs to another counter' });
+      if (body.status === 'completed' && token.status === 'serving') token.completedAt = new Date().toISOString();
+      token.status = body.status;
     }
-    token.status = body.status;
 
     const message = body.status === 'serving'
       ? `Your token ${token.id} is now being served.`
       : `Token ${token.id} status changed to ${body.status}.`;
     await createNotification(store, token.id, message, body.channel);
-    broadcast('queue-updated', { tokens: store.tokens });
+    broadcast('queue-updated', queueSnapshot(store));
     return sendJson(response, 200, token);
   }
 
@@ -485,6 +639,9 @@ async function routeApi(request, response, pathname, body) {
  */
 async function serveStatic(response, pathname) {
   const requestedPath = pathname === '/' ? '/index.html' : pathname;
+  if (!/^\/[\w-]+\.html$/.test(requestedPath) && !/^\/assets\/[\w./-]+\.(css|js|png|svg|jpg|webp)$/.test(requestedPath)) {
+    return sendJson(response, 404, { error: 'File not found' });
+  }
   const filePath = path.resolve(ROOT, `.${requestedPath}`);
   if (!filePath.startsWith(ROOT + path.sep)) return sendJson(response, 403, { error: 'forbidden' });
 
@@ -519,6 +676,7 @@ if (require.main === module) {
 }
 
 module.exports = {
+  estimateWaits,
   getNextTokenSequence,
   validateTokenInput,
   validateStatusInput,

@@ -1,13 +1,26 @@
 import { state, loadQueue } from './state.js';
 
+function workingCounter() {
+    return document.querySelector('#work-counter').valueAsNumber;
+}
+
+function acceptsService(ticket) {
+    const services = state.counters.find(counter => counter.id === workingCounter())?.services || [];
+    return services.includes('*') || services.includes(ticket.service);
+}
+
 export function renderTokens() {
     const listEl = document.getElementById('token-list');
     const countEl = document.getElementById('queue-count');
     if (!listEl) return;
 
-    const activeTokens = state.tokens.filter(token => token.status !== 'completed');
+    const activeTokens = state.tokens.filter(token => !['completed', 'cancelled', 'no-show'].includes(token.status));
     countEl.innerText = activeTokens.filter(token => token.status === 'waiting').length;
-    listEl.innerHTML = activeTokens.map(tokenMarkup).join('');
+    const query = document.querySelector('#ticket-search').value.trim().toLowerCase();
+    const results = query ? state.tokens.filter(ticket =>
+        [ticket.id, ticket.service, ticket.appointment || ticket.time].some(value => value.toLowerCase().includes(query))
+    ) : activeTokens;
+    listEl.innerHTML = results.map(tokenMarkup).join('') || 'No matching tickets.';
     updateDashboardNowServing();
 }
 
@@ -34,7 +47,7 @@ export async function updateStatus(id, newStatus) {
                     ? { Authorization: `Bearer ${sessionStorage.getItem('digitoken_admin_token')}` }
                     : {})
             },
-            body: JSON.stringify({ status: newStatus, channel: 'browser' })
+            body: JSON.stringify({ status: newStatus, counter: workingCounter(), channel: 'browser' })
         });
         if (!response.ok) return alert('Unable to update this token.');
         await loadQueue();
@@ -53,7 +66,16 @@ export async function updateStatus(id, newStatus) {
     renderTokens();
 }
 
-export function callNextToken() {
+export async function callNextToken() {
+    if (location.protocol !== 'file:') {
+        try {
+            const response = await fetch('/api/counters/' + workingCounter() + '/next', {
+                method: 'POST', headers: { Authorization: 'Bearer ' + sessionStorage.getItem('digitoken_admin_token') }
+            });
+            if (!response.ok) throw new Error((await response.json()).error);
+        } catch (error) { alert(error.message); }
+        return;
+    }
     const nextToken = state.tokens.find(token => token.status === 'waiting');
     if (nextToken) return updateStatus(nextToken.id, 'serving');
     alert('No tokens waiting in queue.');
@@ -103,9 +125,11 @@ function tokenMarkup(token) {
     const isOnline = token.type === 'online';
     const badgeClass = isOnline ? 'badge-online' : 'badge-walkin';
     const typeLabel = isOnline ? 'Pre-Booked' : 'Walk-In';
-    const action = token.status === 'waiting'
+    const action = token.status === 'scheduled' && !token.checkedInAt
+        ? `<button data-action="check-in" data-token-id="${token.id}" class="btn btn-outline token-action">Check in</button>`
+        : token.status === 'waiting' && acceptsService(token)
         ? `<button data-action="serve" data-token-id="${token.id}" class="btn btn-outline token-action">Serve</button>`
-        : token.status === 'serving'
+        : token.status === 'serving' && (token.counter || 1) === workingCounter()
             ? `<button data-action="complete" data-token-id="${token.id}" class="btn btn-primary token-action">Done</button>`
             : '';
 
@@ -115,17 +139,17 @@ function tokenMarkup(token) {
                 <span style="font-weight: 700; font-size: 1.1rem;">${token.id}</span>
                 <span class="badge ${badgeClass}">${typeLabel}</span>
             </div>
-            <div style="font-size: 0.8rem; color: var(--text-muted);">${token.service.replaceAll('&', '&amp;').replaceAll('<', '&lt;')} • ${token.time}</div>
+            <div style="font-size: 0.8rem; color: var(--text-muted);">${token.service.replaceAll('&', '&amp;').replaceAll('<', '&lt;')} • ${token.appointment?.replace('T', ' ') || token.time}</div>
         </div>
         <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 5px;">
-            <span class="badge ${token.status === 'serving' ? 'badge-status-serving' : 'badge-status-waiting'}">${token.status.charAt(0).toUpperCase() + token.status.slice(1)}</span>
+            <span class="badge ${token.status === 'serving' ? 'badge-status-serving' : 'badge-status-waiting'}">${token.checkedInAt && token.status === 'scheduled' ? 'Arrived' : token.status.charAt(0).toUpperCase() + token.status.slice(1)}</span>
             ${action}
         </div>
     </div>`;
 }
 
 function updateDashboardNowServing() {
-    const waiting = state.tokens.filter(ticket => ticket.status === 'waiting');
+    const waiting = state.tokens.filter(ticket => ticket.status === 'waiting' && acceptsService(ticket));
     const preview = document.querySelector('#queue-preview');
     preview.textContent = waiting.length ? '' : 'No tickets waiting';
     for (const ticket of waiting.slice(0, 3)) {
@@ -134,7 +158,8 @@ function updateDashboardNowServing() {
         row.textContent = ticket.id + ' · ' + ticket.service;
         preview.append(row);
     }
-    const serving = state.tokens.find(token => token.status === 'serving');
+    document.querySelector('#counter-label').textContent = 'Counter ' + workingCounter();
+    const serving = state.tokens.find(token => token.status === 'serving' && (token.counter || 1) === workingCounter());
     const element = document.getElementById('now-serving-token');
     const button = document.querySelector('#no-show');
     button.disabled = !serving;
