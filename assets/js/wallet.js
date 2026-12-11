@@ -34,6 +34,7 @@ function renderWallet() {
     document.querySelector('#ticket-id').textContent = ticket?.id || '';
     const key = ticket && ownerKey(ticket.id);
     document.querySelector('#check-in').hidden = !(key && location.search.includes('checkin=1') && ticket.status === 'scheduled' && !ticket.checkedInAt);
+    document.querySelector('#manage').hidden = !(key && ticket.status === 'scheduled' && !ticket.checkedInAt);
     document.querySelector('#recovery').hidden = !key;
     if (key) {
         const url = new URL('dashboard.html', location.href);
@@ -66,3 +67,16 @@ document.querySelector('#check-in').onclick = async () => {
     } catch (error) { message.textContent = error.message; }
 };
 recover().then(() => watchQueue(tokens => { snapshot = tokens; renderWallet(); }));
+
+async function changeAppointment(action) {
+    const id = selectedId;
+    if (action === 'cancel' && !confirm('Cancel appointment ' + id + '?')) return;
+    try {
+        await ticketRequest('/api/tokens/' + id + '/' + action, {
+            ownerKey: ownerKey(id), appointment: document.querySelector('#new-time').value
+        });
+        message.textContent = action === 'cancel' ? 'Appointment cancelled.' : 'New time confirmed.';
+    } catch (error) { message.textContent = error.message; }
+}
+document.querySelector('#cancel').onclick = () => changeAppointment('cancel');
+document.querySelector('#manage').onsubmit = event => { event.preventDefault(); changeAppointment('reschedule'); };

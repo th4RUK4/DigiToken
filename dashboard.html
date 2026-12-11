@@ -42,6 +42,12 @@
             <label id="recovery" hidden>Private recovery link · save this to manage your ticket on another device
                 <input id="recovery-link" class="input-field" readonly>
             </label>
+            <form id="manage" class="space-y-4" hidden>
+                <label for="new-time">New appointment · 09:00–11:45, every 15 minutes</label>
+                <input type="datetime-local" id="new-time" step="900" class="input-field" required>
+                <button class="btn btn-outline">Change time</button>
+                <button type="button" class="btn btn-ghost" id="cancel">Cancel booking</button>
+            </form>
             <p id="wallet-message" role="status"></p>
             <p id="connection" role="status"></p>
         </section>

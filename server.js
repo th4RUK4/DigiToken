@@ -341,6 +341,17 @@ async function activateAppointments() {
   scheduleAppointments(store.tokens);
 }
 
+function appointmentProblem(store, value, service, excludeId) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T(09|10|11):(00|15|30|45)$/.test(value) ||
+      !Number.isFinite(Date.parse(value)) || Date.parse(value) <= Date.now() ||
+      new Date(value).getDate() !== Number(value.slice(8, 10))) {
+    return { status: 400, message: 'Choose a future 15-minute slot from 09:00 to 11:45.' };
+  }
+  if (store.tokens.some(t => t.id !== excludeId && t.status !== 'cancelled' && t.service === service && t.appointment === value)) {
+    return { status: 409, message: 'This appointment is already booked.' };
+  }
+}
+
 function ownsTicket(store, id, key) {
   if (typeof key !== 'string' || !/^[a-f0-9]{32}$/.test(key)) return false;
   return store.ownerHashes?.[id] === crypto.createHash('sha256').update(key).digest('hex');
@@ -408,16 +419,9 @@ async function routeApi(request, response, pathname, body) {
     const previousId = store.ticketRequests?.[body.requestId];
     if (previousId) return sendJson(response, 200, store.tokens.find(ticket => ticket.id === previousId));
     if (body.appointment !== undefined) {
-      const value = body.appointment;
-      if (body.type !== 'online' || typeof value !== 'string' ||
-          !/^\d{4}-\d{2}-\d{2}T(09|10|11):(00|15|30|45)$/.test(value) ||
-          !Number.isFinite(Date.parse(value)) || Date.parse(value) <= Date.now() ||
-          new Date(value).getDate() !== Number(value.slice(8, 10))) {
-        return sendJson(response, 400, { error: 'Choose a valid future appointment' });
-      }
-      if (store.tokens.some(ticket => ticket.appointment === value && ticket.service === body.service.trim())) {
-        return sendJson(response, 409, { error: 'This appointment is already booked' });
-      }
+      const problem = appointmentProblem(store, body.appointment, body.service.trim());
+      if (body.type !== 'online') return sendJson(response, 400, { error: 'Appointments are for online bookings' });
+      if (problem) return sendJson(response, problem.status, { error: problem.message });
     }
     const prefix = body.type === 'walkin' ? 'W' : 'A';
     const sequence = getNextTokenSequence(store.tokens, prefix);
@@ -450,6 +454,24 @@ async function routeApi(request, response, pathname, body) {
   if (pathname === '/api/tickets/recover' && request.method === 'POST') {
     if (!ownsTicket(store, body?.id, body?.ownerKey)) return sendJson(response, 403, { error: 'Invalid recovery link' });
     return sendJson(response, 200, { id: body.id });
+  }
+
+  const change = pathname.match(/^\/api\/tokens\/([\w-]+)\/(cancel|reschedule)$/);
+  if (change && request.method === 'POST') {
+    const [, id, action] = change;
+    if (!ownsTicket(store, id, body?.ownerKey)) return sendJson(response, 403, { error: 'Private ticket link required' });
+    const ticket = store.tokens.find(item => item.id === id);
+    if (ticket.status !== 'scheduled' || ticket.checkedInAt) return sendJson(response, 409, { error: 'Only appointments before check-in can be changed.' });
+    if (action === 'cancel') ticket.status = 'cancelled';
+    else {
+      const problem = appointmentProblem(store, body.appointment, ticket.service, id);
+      if (problem) return sendJson(response, problem.status, { error: problem.message });
+      ticket.appointment = body.appointment;
+    }
+    await writeStore(store);
+    scheduleAppointments(store.tokens);
+    broadcast('queue-updated', { tokens: store.tokens });
+    return sendJson(response, 200, ticket);
   }
 
   const checkIn = pathname.match(/^\/api\/tokens\/([\w-]+)\/check-in$/);
