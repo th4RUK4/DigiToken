@@ -23,8 +23,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     updateNextWalkInLabel();
     renderTokens();
     initLiveNotifications({
-        enabled: state.backendAvailable,
+        enabled: location.protocol !== 'file:',
         onQueueUpdated(tokens) {
+            state.backendAvailable = true;
             state.tokens = tokens;
             renderTokens();
         }

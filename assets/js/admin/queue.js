@@ -21,6 +21,10 @@ export async function simulateOnlineBooking() {
 }
 
 export async function updateStatus(id, newStatus) {
+    if (!state.backendAvailable && location.protocol !== 'file:') {
+        alert('The queue is unavailable. Please try again.');
+        return;
+    }
     if (state.backendAvailable) {
         const response = await fetch(`/api/tokens/${encodeURIComponent(id)}/status`, {
             method: 'PATCH',
@@ -61,6 +65,10 @@ export function updateNextWalkInLabel() {
 }
 
 async function createToken(type, service) {
+    if (!state.backendAvailable && location.protocol !== 'file:') {
+        alert('The queue is unavailable. Please try again.');
+        return;
+    }
     if (state.backendAvailable) {
         const response = await fetch('/api/tokens', {
             method: 'POST',
@@ -107,7 +115,7 @@ function tokenMarkup(token) {
                 <span style="font-weight: 700; font-size: 1.1rem;">${token.id}</span>
                 <span class="badge ${badgeClass}">${typeLabel}</span>
             </div>
-            <div style="font-size: 0.8rem; color: var(--text-muted);">${token.service} • ${token.time}</div>
+            <div style="font-size: 0.8rem; color: var(--text-muted);">${token.service.replaceAll('&', '&amp;').replaceAll('<', '&lt;')} • ${token.time}</div>
         </div>
         <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 5px;">
             <span class="badge ${token.status === 'serving' ? 'badge-status-serving' : 'badge-status-waiting'}">${token.status.charAt(0).toUpperCase() + token.status.slice(1)}</span>
@@ -117,7 +125,20 @@ function tokenMarkup(token) {
 }
 
 function updateDashboardNowServing() {
+    const waiting = state.tokens.filter(ticket => ticket.status === 'waiting');
+    const preview = document.querySelector('#queue-preview');
+    preview.textContent = waiting.length ? '' : 'No tickets waiting';
+    for (const ticket of waiting.slice(0, 3)) {
+        const row = document.createElement('div');
+        row.className = 'token-list-item';
+        row.textContent = ticket.id + ' · ' + ticket.service;
+        preview.append(row);
+    }
     const serving = state.tokens.find(token => token.status === 'serving');
     const element = document.getElementById('now-serving-token');
+    const button = document.querySelector('#no-show');
+    button.disabled = !serving;
+    button.textContent = serving ? 'Mark ' + serving.id + ' as no-show' : 'No show';
+    button.onclick = serving ? () => updateStatus(serving.id, 'no-show') : null;
     if (element) element.innerText = serving ? serving.id : '--';
 }

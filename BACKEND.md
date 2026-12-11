@@ -41,6 +41,8 @@ Admin-protected endpoints require a Bearer JWT obtained from `POST /api/auth/log
 - `PATCH /api/tokens/:id/status`
 - `POST /api/notifications`
 
+The online booking form sends a future local service-center time in `appointment` (YYYY-MM-DDTHH:mm). Run the server in the center’s time zone. Each service accepts one reservation per 15-minute slot between 09:00 and 11:45. Scheduled tickets enter the waiting queue at their appointment time. Optional `requestId` values let browsers retry a ticket request after a lost response. The app stores the latest ticket ID on the customer’s device.
+
 Public endpoints include health, readiness, queue reads, token creation, and SSE subscription.
 
 ## Testing and CI

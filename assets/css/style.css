@@ -321,3 +321,9 @@ a {
 .hidden {
     display: none !important;
 }
+[hidden] { display: none !important; }
+button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible {
+    outline: 3px solid var(--primary-color);
+    outline-offset: 3px;
+}
+.service-card { color: var(--text-main); font: inherit; }

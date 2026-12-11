@@ -339,7 +339,7 @@
 
             <div class="card" style="text-align: center; border-color: var(--primary-color); margin-bottom: 20px;">
                 <div style="color: var(--text-muted); font-size: 0.9rem;">Now Serving</div>
-                <div id="now-serving-token" style="font-size: 3.5rem; font-weight: 800; color: var(--primary-color);">A-14</div>
+                <div id="now-serving-token" style="font-size: 3.5rem; font-weight: 800; color: var(--primary-color);">—</div>
                 <div style="color: var(--success-color); font-weight: 600;">Counter 1</div>
             </div>
 
@@ -349,7 +349,7 @@
                     🔔 Call Next
                 </button>
                 <button class="btn btn-outline" style="border-color: var(--error-color); color: var(--error-color);"
-                    onclick="updateStatus('A-14', 'no-show')">
+                    id="no-show" disabled>
                     ❌ No Show
                 </button>
             </div>
@@ -360,16 +360,7 @@
             </button>
 
             <h3 style="margin-top: 30px; margin-bottom: 15px;">Queue Preview</h3>
-            <div class="space-y-4">
-                <div class="token-list-item" style="border-radius: 8px;">
-                    <span style="font-weight: 700;">A-15</span>
-                    <span style="color: var(--text-muted);">Waiting (5m)</span>
-                </div>
-                <div class="token-list-item" style="border-radius: 8px;">
-                    <span style="font-weight: 700;">B-09</span>
-                    <span style="color: var(--text-muted);">Waiting (12m)</span>
-                </div>
-            </div>
+            <div id="queue-preview" class="space-y-4"></div>
         </div>
 
         <!-- TOKENS VIEW (MANAGEMENT) -->
@@ -507,15 +498,6 @@
                     <h4 style="margin-bottom: 10px;">Notifications</h4>
                     <button id="enable-browser-notifications" class="btn btn-outline"
                         style="font-size: 0.9rem; margin-bottom: 12px;">Enable Browser Notifications</button>
-                    <div
-                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                        <span>Enable Email System</span>
-                        <input type="checkbox" checked>
-                    </div>
-                    <div style="display: flex; justify-content: space-between; align-items: center;">
-                        <span>Enable WhatsApp System</span>
-                        <input type="checkbox" checked>
-                    </div>
                 </div>
 
                 <div>
@@ -524,7 +506,7 @@
                 </div>
 
                 <button class="btn btn-ghost" style="color: var(--error-color);"
-                    onclick="window.location.href='index.html'">
+                    onclick="sessionStorage.removeItem('digitoken_admin_token'); location.href='index.html'">
                     Log Out
                 </button>
             </div>
