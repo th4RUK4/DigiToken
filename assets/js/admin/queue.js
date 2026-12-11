@@ -7,7 +7,11 @@ export function renderTokens() {
 
     const activeTokens = state.tokens.filter(token => token.status !== 'completed');
     countEl.innerText = activeTokens.filter(token => token.status === 'waiting').length;
-    listEl.innerHTML = activeTokens.map(tokenMarkup).join('');
+    const query = document.querySelector('#ticket-search').value.trim().toLowerCase();
+    const results = query ? state.tokens.filter(ticket =>
+        [ticket.id, ticket.service, ticket.appointment || ticket.time].some(value => value.toLowerCase().includes(query))
+    ) : activeTokens;
+    listEl.innerHTML = results.map(tokenMarkup).join('') || 'No matching tickets.';
     updateDashboardNowServing();
 }
 
@@ -117,7 +121,7 @@ function tokenMarkup(token) {
                 <span style="font-weight: 700; font-size: 1.1rem;">${token.id}</span>
                 <span class="badge ${badgeClass}">${typeLabel}</span>
             </div>
-            <div style="font-size: 0.8rem; color: var(--text-muted);">${token.service.replaceAll('&', '&amp;').replaceAll('<', '&lt;')} • ${token.time}</div>
+            <div style="font-size: 0.8rem; color: var(--text-muted);">${token.service.replaceAll('&', '&amp;').replaceAll('<', '&lt;')} • ${token.appointment?.replace('T', ' ') || token.time}</div>
         </div>
         <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 5px;">
             <span class="badge ${token.status === 'serving' ? 'badge-status-serving' : 'badge-status-waiting'}">${token.checkedInAt && token.status === 'scheduled' ? 'Arrived' : token.status.charAt(0).toUpperCase() + token.status.slice(1)}</span>

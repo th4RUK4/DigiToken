@@ -19,6 +19,7 @@ Object.assign(window, {
 });
 
 document.addEventListener('DOMContentLoaded', async () => {
+    document.querySelector('#ticket-search').oninput = renderTokens;
     await loadQueue();
     updateNextWalkInLabel();
     renderTokens();
