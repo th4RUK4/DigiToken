@@ -19,6 +19,7 @@ export async function loadQueue() {
         state.backendAvailable = true;
     } catch {
         // Keep the demo usable when this page is opened directly as a file.
+        if (location.protocol !== 'file:') state.tokens = [];
         state.backendAvailable = false;
     }
 }

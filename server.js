@@ -303,10 +303,48 @@ function getNextTokenSequence(tokens, prefix) {
  */
 async function handleApi(request, response, pathname) {
   if (!rateLimit(request, response)) return;
+  const mutating = request.method === 'POST' || request.method === 'PATCH';
+  const body = mutating ? await readBody(request) : null;
+  const route = () => routeApi(request, response, pathname, body);
+  if (!mutating) return route();
+  const result = pendingWrite.then(route);
+  pendingWrite = result.catch(() => {});
+  return result;
+}
+
+// Serialize store reads and writes for mutations in this single-process prototype.
+let pendingWrite = Promise.resolve();
+let appointmentTimer;
+
+function scheduleAppointments(tokens) {
+  clearTimeout(appointmentTimer);
+  const times = tokens.filter(ticket => ticket.status === 'scheduled').map(ticket => Date.parse(ticket.appointment));
+  if (!times.length) return;
+  const delay = Math.min(...times) - Date.now();
+  appointmentTimer = setTimeout(() => {
+    pendingWrite = pendingWrite.then(activateAppointments).catch(error => {
+      console.error(error);
+      scheduleAppointments(tokens);
+    });
+  }, Math.max(1000, Math.min(delay, 2147483647)));
+}
+
+async function activateAppointments() {
+  const store = await readStore();
+  const due = store.tokens.filter(ticket => ticket.status === 'scheduled' && Date.parse(ticket.appointment) <= Date.now());
+  if (due.length) {
+    for (const ticket of due) ticket.status = 'waiting';
+    store.tokens = store.tokens.filter(ticket => !due.includes(ticket)).concat(due);
+    await writeStore(store);
+    broadcast('queue-updated', { tokens: store.tokens });
+  }
+  scheduleAppointments(store.tokens);
+}
+
+async function routeApi(request, response, pathname, body) {
   const store = await readStore();
 
   if (request.method === 'POST' && pathname === '/api/auth/login') {
-    const body = await readBody(request);
     if (!JWT_SECRET || !ADMIN_USERNAME || !ADMIN_PASSWORD) {
       return sendJson(response, 503, { error: 'authentication is not configured' });
     }
@@ -350,15 +388,32 @@ async function handleApi(request, response, pathname) {
     });
     response.write('retry: 5000\n\n');
     clients.add(response);
+    response.write(`event: queue-updated\ndata: ${JSON.stringify({ tokens: store.tokens })}\n\n`);
     request.on('close', () => clients.delete(response));
     return;
   }
 
   if (request.method === 'POST' && pathname === '/api/tokens') {
-    const body = await readBody(request);
     const validationError = validateTokenInput(body);
     if (validationError) return sendJson(response, 400, { error: validationError });
 
+    if (body.requestId !== undefined && (typeof body.requestId !== 'string' || !/^[a-f0-9-]{32,36}$/i.test(body.requestId))) {
+      return sendJson(response, 400, { error: 'Invalid ticket request ID' });
+    }
+    const previousId = store.ticketRequests?.[body.requestId];
+    if (previousId) return sendJson(response, 200, store.tokens.find(ticket => ticket.id === previousId));
+    if (body.appointment !== undefined) {
+      const value = body.appointment;
+      if (body.type !== 'online' || typeof value !== 'string' ||
+          !/^\d{4}-\d{2}-\d{2}T(09|10|11):(00|15|30|45)$/.test(value) ||
+          !Number.isFinite(Date.parse(value)) || Date.parse(value) <= Date.now() ||
+          new Date(value).getDate() !== Number(value.slice(8, 10))) {
+        return sendJson(response, 400, { error: 'Choose a valid future appointment' });
+      }
+      if (store.tokens.some(ticket => ticket.appointment === value && ticket.service === body.service.trim())) {
+        return sendJson(response, 409, { error: 'This appointment is already booked' });
+      }
+    }
     const prefix = body.type === 'walkin' ? 'W' : 'A';
     const sequence = getNextTokenSequence(store.tokens, prefix);
     const token = {
@@ -368,42 +423,51 @@ async function handleApi(request, response, pathname) {
       status: 'waiting',
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
+    if (body.appointment) {
+      token.appointment = body.appointment;
+      token.status = 'scheduled';
+    }
+    if (body.requestId) {
+      store.ticketRequests ||= {};
+      store.ticketRequests[body.requestId] = token.id;
+    }
     store.tokens.push(token);
-    await writeStore(store);
+    await createNotification(store, token.id, `Token ${token.id} was created (${token.status}).`, body.channel);
+    scheduleAppointments(store.tokens);
     broadcast('queue-updated', { tokens: store.tokens });
-    await createNotification(store, token.id, `Token ${token.id} was created and is waiting.`, body.channel);
     return sendJson(response, 201, token);
   }
 
   const statusMatch = pathname.match(/^\/api\/tokens\/([^/]+)\/status$/);
   if (request.method === 'PATCH' && statusMatch) {
     if (!requireRole(request, response, 'admin')) return;
-    const body = await readBody(request);
     const validationError = validateStatusInput(body);
     if (validationError) return sendJson(response, 400, { error: validationError });
 
     const token = store.tokens.find(item => item.id === decodeURIComponent(statusMatch[1]));
     if (!token) return sendJson(response, 404, { error: 'token not found' });
 
+    if (token.status === 'scheduled') return sendJson(response, 409, { error: 'This appointment is scheduled for later' });
+    if (body.status === 'no-show' && token.status !== 'serving') {
+      return sendJson(response, 409, { error: 'Ticket is no longer being served' });
+    }
     if (body.status === 'serving') {
       store.tokens.forEach(item => {
         if (item.status === 'serving') item.status = 'completed';
       });
     }
     token.status = body.status;
-    await writeStore(store);
-    broadcast('queue-updated', { tokens: store.tokens });
 
     const message = body.status === 'serving'
       ? `Your token ${token.id} is now being served.`
       : `Token ${token.id} status changed to ${body.status}.`;
     await createNotification(store, token.id, message, body.channel);
+    broadcast('queue-updated', { tokens: store.tokens });
     return sendJson(response, 200, token);
   }
 
   if (request.method === 'POST' && pathname === '/api/notifications') {
     if (!requireRole(request, response, 'admin')) return;
-    const body = await readBody(request);
     const validationError = validateNotificationInput(body);
     if (validationError) return sendJson(response, 400, { error: validationError });
     const notification = await createNotification(store, body.tokenId || null, body.message.trim(), body.channel);
@@ -448,6 +512,7 @@ const server = http.createServer(async (request, response) => {
 });
 
 if (require.main === module) {
+  pendingWrite = activateAppointments().catch(console.error);
   server.listen(PORT, () => {
     console.log(`DigiToken running at http://localhost:${PORT}`);
   });

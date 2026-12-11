@@ -101,7 +101,7 @@
                 <video id="scanner-video" class="scanner-video" autoplay muted playsinline></video>
                 <div class="scan-line"></div>
                 <div class="scanner-message">
-                    <p id="scanner-status" style="color: var(--text-muted);">Camera is ready to scan.</p>
+                    <p id="scanner-status" style="color: var(--text-muted);">Start your camera to scan a counter QR.</p>
                     <p style="font-size: 0.8rem; opacity: 0.7;">Allow camera access, then point it at a QR code.</p>
                 </div>
             </div>
@@ -110,7 +110,7 @@
                 <button id="start-scanner" class="btn btn-primary" type="button">Start Camera</button>
                 <button id="stop-scanner" class="btn btn-outline" type="button" hidden>Stop Camera</button>
             </div>
-            <button id="simulate-scan" class="btn btn-ghost" type="button" hidden>Use Demo QR</button>
+            <button id="retry-ticket" class="btn btn-ghost" type="button" hidden>Try again</button>
             <a class="btn btn-ghost" href="dashboard.html" data-back>Cancel</a>
         </div>
 
@@ -148,18 +148,9 @@
                 <h2 style="color: var(--success-color); margin-bottom: 5px;">Token Generated!</h2>
                 <p style="font-weight: 600; color: var(--text-muted);">Your Token Number</p>
 
-                <div class="big-token" style="color: var(--success-color); text-shadow: none;">W-99</div>
+                <div class="big-token" style="color: var(--success-color); text-shadow: none;"></div>
 
-                <div style="background: rgba(3, 152, 85, 0.1); padding: 10px; border-radius: 8px; margin-top: 20px;">
-                    <div style="margin-bottom: 5px; font-size: 1.2rem; color: var(--text-main);">Position:
-                        <strong>5th</strong></div>
-                    <p style="color: var(--success-color); font-size: 0.9rem; margin: 0; font-weight: 500;">Please wait
-                        for your number.</p>
-                </div>
-
-                <br>
-                <button onclick="window.location.reload()" class="btn btn-primary"
-                    style="background-color: var(--success-color); border: none;">Done</button>
+                <a href="dashboard.html" class="btn btn-primary">View my ticket</a>
             </div>
 
             <style>
@@ -179,6 +170,7 @@
 
     </div>
 
+    <script src="assets/js/ticket.js"></script>
     <script src="assets/js/main.js"></script>
     <script>
         const scannerFrame = document.getElementById('scanner-frame');
@@ -186,7 +178,7 @@
         const scannerStatus = document.getElementById('scanner-status');
         const startScannerButton = document.getElementById('start-scanner');
         const stopScannerButton = document.getElementById('stop-scanner');
-        const simulateScanButton = document.getElementById('simulate-scan');
+        const retryButton = document.getElementById('retry-ticket');
         let scannerStream;
         let scanAnimationFrame;
         let scannerBusy = false;
@@ -196,18 +188,19 @@
 
         startScannerButton.addEventListener('click', startScanner);
         stopScannerButton.addEventListener('click', stopScanner);
-        simulateScanButton.addEventListener('click', () => handleScan('digitoken://counter?service=General%20Enquiry'));
-
+        let lastScan;
+        const ticketRequest = newTicketRequestId();
+        retryButton.onclick = () => handleScan(lastScan);
         async function startScanner() {
             if (!('BarcodeDetector' in window)) {
                 scannerStatus.innerText = 'QR scanning is not supported in this browser.';
-                simulateScanButton.hidden = false;
+                scannerStatus.innerText += ' Ask staff for help at the counter.';
                 return;
             }
 
             if (!navigator.mediaDevices?.getUserMedia) {
-                scannerStatus.innerText = 'Camera access is unavailable. Use the demo QR instead.';
-                simulateScanButton.hidden = false;
+                scannerStatus.innerText = 'Camera access is unavailable.';
+                scannerStatus.innerText += ' Ask staff for help at the counter.';
                 return;
             }
 
@@ -224,9 +217,9 @@
                 scanFrame();
             } catch (error) {
                 scannerStatus.innerText = error.name === 'NotAllowedError'
-                    ? 'Camera permission was denied. Use the demo QR instead.'
-                    : 'Could not start the camera. Use the demo QR instead.';
-                simulateScanButton.hidden = false;
+                    ? 'Camera permission was denied.'
+                    : 'Could not start the camera.';
+                scannerStatus.innerText += ' Ask staff for help at the counter.';
             }
         }
 
@@ -263,24 +256,18 @@
             document.getElementById('step-processing').classList.remove('hidden');
             const service = getServiceFromQr(rawValue);
 
+            lastScan = rawValue;
             try {
-                const response = await fetch('/api/tokens', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ type: 'walkin', service, channel: 'browser' })
-                });
-                if (response.ok) {
-                    const token = await response.json();
-                    document.querySelector('#step-token .big-token').innerText = token.id;
-                }
-            } catch (error) {
-                // Direct file usage keeps the original demo token.
-            }
-
-            setTimeout(() => {
-                document.getElementById('step-processing').classList.add('hidden');
+                const ticket = await issueTicket({ type: 'walkin', service, requestId: ticketRequest });
+                document.querySelector('#step-token .big-token').textContent = ticket.id;
                 document.getElementById('step-token').classList.remove('hidden');
-            }, 700);
+            } catch {
+                scannerStatus.textContent = 'Couldn’t issue your ticket. Try again or ask staff at the counter.';
+                retryButton.hidden = false;
+                document.getElementById('step-scan').classList.remove('hidden');
+            } finally {
+                document.getElementById('step-processing').classList.add('hidden');
+            }
         }
 
         function getServiceFromQr(rawValue) {

@@ -111,6 +111,13 @@
                 opacity: 1;
             }
         }
+        .huge-token { font-size: clamp(3rem, 12vw, 13rem); white-space: nowrap; }
+        @media (max-width: 640px) {
+            body { overflow: auto; height: auto; }
+            .split-screen { flex-direction: column; min-height: 100vh; }
+            .main-panel, .side-panel { padding: 1.5rem; }
+            .next-item { font-size: 1.5rem; }
+        }
     </style>
 </head>
 
@@ -120,7 +127,7 @@
         <!-- LEFT: NOW SERVING -->
         <div class="main-panel">
             <div class="now-serving-label">Now Serving</div>
-            <div class="huge-token">A-14</div>
+            <div class="huge-token">—</div>
             <div class="counter-info">Counter 01</div>
         </div>
 
@@ -128,36 +135,9 @@
         <div class="side-panel">
             <div class="list-header" style="display: flex; justify-content: space-between; align-items: center;">
                 <span>Up Next</span>
-                <span
-                    style="font-size: 0.8rem; border: 1px solid var(--display-line); padding: 4px 8px; border-radius: 4px; display: flex; align-items: center; gap: 5px;">
-                    <span
-                        style="display: block; width: 6px; height: 6px; background-color: var(--success-color); border-radius: 50%; box-shadow: 0 0 5px var(--success-color);"></span>
-                    Live Updates
-                </span>
             </div>
-
-            <div class="next-item">
-                <span>A-15</span>
-                <div style="text-align: right;">
-                    <span style="font-size: 1.5rem; color: var(--display-muted); display: block;">Waiting</span>
-                    <span style="font-size: 0.9rem; color: var(--display-muted);">~5 mins</span>
-                </div>
-            </div>
-            <div class="next-item">
-                <span>B-09</span>
-                <div style="text-align: right;">
-                    <span style="font-size: 1.5rem; color: var(--display-muted); display: block;">Waiting</span>
-                    <span style="font-size: 0.9rem; color: var(--display-muted);">~12 mins</span>
-                </div>
-            </div>
-            <div class="next-item">
-                <span>A-16</span>
-                <div style="text-align: right;">
-                    <span style="font-size: 1.5rem; color: var(--display-muted); display: block;">Waiting</span>
-                    <span style="font-size: 0.9rem; color: var(--display-muted);">~18 mins</span>
-                </div>
-            </div>
-
+            <div id="upcoming"></div>
+            <small id="connection" role="status">Connecting…</small>
             <div style="margin-top: auto; text-align: center; color: var(--display-muted); opacity: 0.75;">
                 <p>DigiToken System</p>
                 <div id="clock" style="font-size: 1.5rem; margin-top: 10px;">12:00 PM</div>
@@ -165,7 +145,23 @@
         </div>
     </div>
 
+    <script src="assets/js/live-queue.js"></script>
     <script>
+        watchQueue(tokens => {
+            const serving = tokens.find(ticket => ticket.status === 'serving');
+            document.querySelector('.huge-token').textContent = serving?.id || '—';
+            document.querySelector('.counter-info').textContent = serving ? 'Counter 1' : 'Counter idle';
+            const list = document.querySelector('#upcoming');
+            const waiting = tokens.filter(ticket => ticket.status === 'waiting');
+            list.textContent = waiting.length ? '' : 'No tickets waiting';
+            for (const ticket of waiting.slice(0, 3)) {
+                const row = document.createElement('div');
+                row.className = 'next-item';
+                row.textContent = ticket.id;
+                list.append(row);
+            }
+        });
+
         // Simple Clock
         setInterval(() => {
             const now = new Date();

@@ -64,7 +64,7 @@ Useful pages:
 - [Walk-in QR scanner](http://localhost:3000/walkin.html)
 - [Public display](http://localhost:3000/display.html)
 
-Camera QR scanning requires `localhost` or HTTPS and browser camera permission. Browsers without QR detection support can use the demo QR fallback.
+Camera QR scanning requires `localhost` or HTTPS and browser camera permission. If scanning is unavailable, staff can issue a walk-in ticket at the counter.
 
 ## Backend API
 
