@@ -825,6 +825,9 @@ async function routeApi(request, response, pathname, body) {
       return sendJson(response, 200, { ok: true, token: ticket });
     }
     if (!hasPrivateAccess) return sendJson(response, 403, { error: 'Private ticket link required' });
+    if (action === 'cancel' && ticket.status !== 'scheduled') {
+      return sendJson(response, 400, { error: 'only waiting tokens can be cancelled' });
+    }
     if (ticket.status !== 'scheduled' || ticket.checkedInAt) return sendJson(response, 409, { error: 'Only appointments before check-in can be changed.' });
     if (action === 'cancel') ticket.status = 'cancelled';
     else {
