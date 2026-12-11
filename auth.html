@@ -80,7 +80,7 @@
                         <input type="radio" name="role" value="user" checked onchange="toggleRole()"> User
                     </label>
                     <label class="flex-center" style="cursor: pointer; gap: 5px;">
-                        <input type="radio" name="role" value="admin" onchange="toggleRole()"> Admin
+                        <input type="radio" name="role" value="admin" id="login-admin-role" onchange="toggleRole()"> Admin
                     </label>
                 </div>
 
@@ -93,8 +93,10 @@
                         <div style="text-align: center; color: var(--text-muted); font-size: 0.8rem;">OR</div>
                     </div>
 
-                    <input type="email" class="input-field" placeholder="Email Address" required>
-                    <input type="password" class="input-field" placeholder="Password" required>
+                    <input id="login-username" type="email" class="input-field" placeholder="Email Address"
+                        autocomplete="username" required>
+                    <input id="login-password" type="password" class="input-field" placeholder="Password"
+                        autocomplete="current-password" required>
 
                     <div style="text-align: right;">
                         <span onclick="showView('view-forgot')"
@@ -182,9 +184,17 @@
         function toggleRole() {
             const role = document.querySelector('input[name="role"]:checked').value;
             const googleBtn = document.getElementById('login-google');
-            // Admins don't use Google Login in this spec
-            googleBtn.style.display = role === 'admin' ? 'none' : 'block';
+            const usernameInput = document.getElementById('login-username');
+            const isAdmin = role === 'admin';
+            googleBtn.style.display = isAdmin ? 'none' : 'block';
+            usernameInput.type = isAdmin ? 'text' : 'email';
+            usernameInput.placeholder = isAdmin ? 'Username' : 'Email Address';
         }
+
+        if (new URLSearchParams(window.location.search).get('role') === 'admin') {
+            document.getElementById('login-admin-role').checked = true;
+        }
+        toggleRole();
 
         async function handleLogin(e) {
             e.preventDefault();
@@ -194,9 +204,8 @@
                 return;
             }
 
-            const inputs = document.querySelectorAll('#view-login input');
-            const username = inputs[1]?.value?.trim();
-            const password = inputs[2]?.value || '';
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value;
 
             try {
                 const response = await fetch('/api/auth/login', {
